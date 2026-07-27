@@ -1,5 +1,5 @@
-# Database: social_fusion
-# Mongo URI: mongodb://root:hCsMXpN0AtSuKzllBAwYqZxUMBus6fiasx3J3gU5GDMWeZTWienwUqos4cnWWcIn@140.245.20.113:27017/social_fusion?authSource=admin&directConnection=true
+# Mongo URI: Specified in .env as MONGO_URI
+# Format: mongodb://root:<YOUR_PASSWORD>@140.245.20.113:27017/social_fusion?authSource=admin&directConnection=true
 
 ## Schema Specifications
 
