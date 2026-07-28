@@ -1,0 +1,52 @@
+const mongoose = require('mongoose');
+
+const pointSchema = new mongoose.Schema({
+  type: {
+    type: String,
+    enum: ['Point'],
+    default: 'Point',
+    required: true
+  },
+  coordinates: {
+    type: [Number],
+    default: [0, 0],
+    required: true
+  }
+}, { _id: false });
+
+const friendRequestSchema = new mongoose.Schema({
+  sender: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  status: { type: String, enum: ['pending', 'accepted', 'declined'], default: 'pending' },
+  createdAt: { type: Date, default: Date.now }
+}, { _id: false });
+
+const userSchema = new mongoose.Schema({
+  username: { type: String, required: true, unique: true, trim: true },
+  fullName: { type: String, default: '' },
+  email: { type: String, required: true, unique: true, trim: true, lowercase: true },
+  phoneNumber: { type: String, trim: true, default: '' },
+  passwordHash: { type: String, required: true },
+  role: {
+    type: String,
+    enum: ['user', 'creator', 'developer', 'admin'],
+    default: 'user'
+  },
+  avatarUrl: { type: String, default: '' },
+  bio: { type: String, default: 'Hey there! I am using Social Fusion.' },
+  status: { type: String, enum: ['online', 'offline'], default: 'offline' },
+  lastSeen: { type: Date, default: Date.now },
+  currentLocation: {
+    type: pointSchema,
+    default: () => ({ type: 'Point', coordinates: [0, 0] })
+  },
+  locationUpdateMode: { type: String, enum: ['5min', '5sec', 'off'], default: '5min' },
+  friends: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  friendRequests: [friendRequestSchema],
+  blockedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  otpCode: { type: String },
+  otpExpiresAt: { type: Date }
+}, { timestamps: true });
+
+userSchema.index({ currentLocation: '2dsphere' });
+
+module.exports = mongoose.model('User', userSchema);

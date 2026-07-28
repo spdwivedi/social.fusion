@@ -1,0 +1,148 @@
+---
+### [TIMESTAMP: 2026-07-28 03:24:47] - Step 1
+- **User Prompt:** "Read ../Main/ARCHITECTURE.md, ../Main/DATABASE_SCHEMA.md, and ../Main/.env.example. Initialize the backend inside ./server with Express, Socket.io, and Mongoose, and the frontend inside ./client with React + Vite + Tailwind CSS. Ensure the Mongoose connection uses process.env.MONGO_URI. Log all created files and setup steps in log_antigravity.md as required by AGENTS.md."
+- **Agent Action Taken:** Read architecture, database schema, and environment configurations. Initialized the backend inside `./server` with Express, Socket.io, Mongoose, cors, and dotenv. Wrote server.js using `process.env.MONGO_URI` for the database connection. Copied the provided `.env` to the server folder. Initialized the frontend inside `./client` using Vite and React. Installed TailwindCSS dependencies and manually configured `tailwind.config.js`, `postcss.config.js`, and `src/index.css`.
+- **Files Created/Modified:**
+  - `server/package.json` (Created)
+  - `server/server.js` (Created)
+  - `server/.env` (Created)
+  - `client/package.json` (Created)
+  - `client/tailwind.config.js` (Created)
+  - `client/postcss.config.js` (Created)
+  - `client/src/index.css` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-28 03:51:54] - Step 2
+- **User Prompt:** "Fix Tailwind v4 Configuration: Install @tailwindcss/postcss and update client/postcss.config.js and src/index.css"
+- **Agent Action Taken:** Installed `@tailwindcss/postcss` dev dependency in `./client`, updated `postcss.config.js` to use `@tailwindcss/postcss`, updated `src/index.css` to use `@import "tailwindcss";`, and verified production build using `npm run build`.
+- **Files Created/Modified:**
+  - `client/package.json` (Modified)
+  - `client/postcss.config.js` (Modified)
+  - `client/src/index.css` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-28 03:59:31] - Step 3
+- **User Prompt:** "Build Feature 1: Mongoose Models, JWT Auth API, Socket.io Real-time Presence, and Animated UI."
+- **Agent Action Taken:** Installed client dependencies (`framer-motion`, `lucide-react`, `socket.io-client`, `axios`) and server dependencies (`bcryptjs`, `jsonwebtoken`). Created Mongoose models (`User`, `Message`, `Snap`, `Post`). Built JWT authentication endpoints (`/register`, `/login`, `/me`) with auth middleware. Configured Socket.io real-time presence tracking (`online`/`offline` status & `lastSeen`). Designed glassmorphism `Auth.jsx` with Framer Motion tab switching and toast alerts. Constructed `App.jsx` shell with animated live connection badge, status indicators, navigation sidebar, and token persistence.
+- **Files Created/Modified:**
+  - `client/package.json` (Modified)
+  - `server/package.json` (Modified)
+  - `server/models/User.js` (Created)
+  - `server/models/Message.js` (Created)
+  - `server/models/Snap.js` (Created)
+  - `server/models/Post.js` (Created)
+  - `server/middleware/auth.js` (Created)
+  - `server/controllers/authController.js` (Created)
+  - `server/routes/authRoutes.js` (Created)
+  - `server/server.js` (Modified)
+  - `client/src/components/Auth.jsx` (Created)
+  - `client/src/App.jsx` (Modified)
+- **Database Collections Affected:** users, messages, snaps, posts
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-28 09:47:08] - Step 4
+- **User Prompt:** "Build Feature 2: Camera & File Uploads (Cloudflare R2), Email/Phone OTP Auth, Profile Customization, and Dual-Tier Supervision Archiving."
+- **Agent Action Taken:** Installed S3 SDK, Multer, Sharp, Nodemailer. Built `r2Storage.js` with Sharp image compression and `upload.js` memory storage middleware. Created `AuditLog` model and `/api/admin/audit-logs` endpoint protected by `ADMIN_SECRET_KEY`. Added OTP system (`send-otp`, `verify-otp`, `reset-password`), profile update (`/profile`), and audit logging. Built `CameraModal.jsx` using `getUserMedia` for web camera access and snapshot capture. Built `ProfileModal.jsx` for avatar photo selection and location frequency toggling. Integrated OTP options in `Auth.jsx` and profile editor in `App.jsx`. Verified production build.
+- **Files Created/Modified:**
+  - `server/package.json` (Modified)
+  - `server/config/r2Storage.js` (Created)
+  - `server/middleware/upload.js` (Created)
+  - `server/models/AuditLog.js` (Created)
+  - `server/models/User.js` (Modified)
+  - `server/utils/mailer.js` (Created)
+  - `server/controllers/authController.js` (Modified)
+  - `server/routes/authRoutes.js` (Modified)
+  - `server/routes/adminRoutes.js` (Created)
+  - `server/server.js` (Modified)
+  - `client/src/components/CameraModal.jsx` (Created)
+  - `client/src/components/ProfileModal.jsx` (Created)
+  - `client/src/components/Auth.jsx` (Modified)
+  - `client/src/App.jsx` (Modified)
+- **Database Collections Affected:** users, auditlogs
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-28 11:30:53] - Step 5
+- **User Prompt:** "Transform social.fusion into a high-energy, vibrant, feature-complete social media web application."
+- **Agent Action Taken:** Created `ThemeContext.jsx` with Light/Dark theme switching. Overhauled CSS tokens and custom scrollbars in `index.css`. Built `ChatModule.jsx` (WhatsApp messaging, read receipts, media attachments, audio recording UI), `SnapModule.jsx` (Snapchat stories carousel, auto-destruct viewer modal with 5-second progress bar), `FeedModule.jsx` (Facebook/X feed posts, Framer Motion likes, comment drawer, share links), and `SettingsModal.jsx` (sliding drawer for privacy controls, read receipts, active JWT session details, and bug telemetry reporting). Created backend support route `POST /api/support/bug-report`. Integrated all modules into `App.jsx` and verified zero-error production build.
+- **Files Created/Modified:**
+  - `client/src/context/ThemeContext.jsx` (Created)
+  - `client/src/index.css` (Modified)
+  - `client/src/main.jsx` (Modified)
+  - `client/src/components/ChatModule.jsx` (Created)
+  - `client/src/components/SnapModule.jsx` (Created)
+  - `client/src/components/FeedModule.jsx` (Created)
+  - `client/src/components/SettingsModal.jsx` (Created)
+  - `server/routes/supportRoutes.js` (Created)
+  - `server/server.js` (Modified)
+  - `client/src/App.jsx` (Modified)
+- **Database Collections Affected:** users, messages, snaps, posts, auditlogs
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-28 11:53:44] - Step 6
+- **User Prompt:** "Execute Phase 1 of Social Fusion overhaul: RBAC, Guest Mode Public API, Global User Search, and Developer Key Auth."
+- **Agent Action Taken:** Extended `User` model (`server/models/User.js`) with `role` enum (`"user"`, `"creator"`, `"developer"`, `"admin"`), `fullName`, `friends`, and `pendingRequests`. Built `userController.js` and `userRoutes.js` (`GET /api/users/search`, `POST /api/users/add-friend`, `GET /api/users/friends`). Updated `authController.js` (`/api/auth/register`) to evaluate `devSecretPasscode === process.env.DEV_SECRET_KEY` for developer role assignment, and included role info in profile outputs. Built `publicRoutes.js` (`GET /api/public/explore`) providing unauthenticated guest feed access to creator posts, stories, and platform statistics. Mounted `/api/users` and `/api/public` in `server/server.js` and verified syntax.
+- **Files Created/Modified:**
+  - `server/models/User.js` (Modified)
+  - `server/controllers/userController.js` (Created)
+  - `server/routes/userRoutes.js` (Created)
+  - `server/controllers/authController.js` (Modified)
+  - `server/routes/publicRoutes.js` (Created)
+  - `server/server.js` (Modified)
+- **Database Collections Affected:** users, posts, auditlogs
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-28 11:54:47] - Step 7
+- **User Prompt:** "Execute Phase 2: Complete UI/UX Overhaul, Guest Mode, Global Search, Integrated Camera Snaps, and Real-Time Maps."
+- **Agent Action Taken:** Installed `leaflet` and `react-leaflet` in `./client`, imported `leaflet/dist/leaflet.css` in `main.jsx`. Built `MapModule.jsx` featuring dark-styled interactive Leaflet map, custom avatar markers for friends, and geolocation permission handling. Refactored `ChatModule.jsx` to integrate ephemeral one-time snaps with fire mode toggle, single-view limit, and auto-destruct trigger. Overhauled navigation sidebar in `App.jsx` ("Chats", "Feed", "Live Map"). Added global user search input in `App.jsx` header with live dropdown search results and instant "Add Friend" actions. Implemented Guest Preview Mode support with top banner and unauthenticated public explore feed. Added floating global camera button in top header bar. Enhanced CSS styling tokens in `index.css` for Leaflet popups and neon glow animations. Verified `npm run build` with zero errors.
+- **Files Created/Modified:**
+  - `client/package.json` (Modified)
+  - `client/src/main.jsx` (Modified)
+  - `client/src/components/MapModule.jsx` (Created)
+  - `client/src/components/ChatModule.jsx` (Modified)
+  - `client/src/App.jsx` (Modified)
+  - `client/src/index.css` (Modified)
+- **Database Collections Affected:** users, messages, auditlogs
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-28 12:06:43] - Step 8
+- **User Prompt:** "Complete UI/UX Overhaul: Fix theme toggles, Friend Requests/Blocking, camera 'Send To' recipient selection, Toast notification engine, and purge all mock data."
+- **Agent Action Taken:** Created `ToastContext.jsx` with floating animated glassmorphic toasts and replaced all native `alert()` calls. Updated `User.js` schema with `friendRequests` and `blockedUsers`, adding endpoints for request handling and blocking (`/friend-requests`, `/accept-request`, `/decline-request`, `/block-user`, `/unblock-user`, `/blocked`). Built `FriendsModal.jsx` for managing pending requests, friends, and blocked users. Created `snapController.js` and `snapRoutes.js` (`POST /api/snaps/send`), updating `CameraModal.jsx` with photo preview, "Add to My Story" toggle, and "Send to Friends" checklist. Fixed `ThemeContext.jsx` and added `.light-theme` rules to `index.css`. Built `messageController.js`, `messageRoutes.js`, `postController.js`, and `postRoutes.js`. Purged all hardcoded mock arrays (`Sarah Chen`, `Alex Morgan`, `David Miller`) from `ChatModule.jsx`, `FeedModule.jsx`, `SnapModule.jsx`, and `App.jsx`, replacing them with live MongoDB API endpoints and clean empty state indicators. Verified production build using `npm run build`.
+- **Files Created/Modified:**
+  - `client/src/context/ToastContext.jsx` (Created)
+  - `client/src/context/ThemeContext.jsx` (Modified)
+  - `client/src/main.jsx` (Modified)
+  - `server/models/User.js` (Modified)
+  - `server/controllers/userController.js` (Modified)
+  - `server/routes/userRoutes.js` (Modified)
+  - `client/src/components/FriendsModal.jsx` (Created)
+  - `server/controllers/snapController.js` (Created)
+  - `server/routes/snapRoutes.js` (Created)
+  - `client/src/components/CameraModal.jsx` (Modified)
+  - `server/controllers/messageController.js` (Created)
+  - `server/routes/messageRoutes.js` (Created)
+  - `server/controllers/postController.js` (Created)
+  - `server/routes/postRoutes.js` (Created)
+  - `server/server.js` (Modified)
+  - `client/src/components/ChatModule.jsx` (Modified)
+  - `client/src/components/FeedModule.jsx` (Modified)
+  - `client/src/components/SnapModule.jsx` (Modified)
+  - `client/src/App.jsx` (Modified)
+  - `client/src/index.css` (Modified)
+- **Database Collections Affected:** users, messages, snaps, posts, auditlogs
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-28 12:09:27] - Step 9
+- **User Prompt:** "Build an automated End-to-End Integration Test Suite script for social.fusion backend testing."
+- **Agent Action Taken:** Added `viewSnap` controller to `snapController.js` (`POST /api/snaps/:id/view`) and `updateLocation` controller to `userController.js` (`POST /api/users/location`). Created `server/scripts/test_pipeline.js` testing 6 sequential backend pipelines: Auth/OTP, Global Search & Friend Requests, Feed & Posts, Chat & Ephemeral Snaps, Geolocation 2DSphere Pings, and Admin Audit Log Inspection. Added `"test:pipeline": "node scripts/test_pipeline.js"` script to `server/package.json` and installed `axios` dependency. Verified script syntax cleanly via `node -c`.
+- **Files Created/Modified:**
+  - `server/controllers/snapController.js` (Modified)
+  - `server/routes/snapRoutes.js` (Modified)
+  - `server/controllers/userController.js` (Modified)
+  - `server/routes/userRoutes.js` (Modified)
+  - `server/scripts/test_pipeline.js` (Created)
+  - `server/package.json` (Modified)
+- **Database Collections Affected:** users, messages, snaps, posts, auditlogs
+- **Status / Verification:** Success
+---
