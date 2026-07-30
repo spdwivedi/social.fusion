@@ -29,5 +29,10 @@
     "postcss": "^8.5.23",
     "tailwindcss": "^4.3.3",
     "vite": "^8.1.1"
+  },
+  "optionalDependencies": {
+    "@rolldown/binding-linux-arm64-gnu": "^1.2.1",
+    "@rolldown/binding-linux-x64-gnu": "^1.2.1",
+    "@rolldown/binding-win32-x64-msvc": "^1.2.1"
   }
 }

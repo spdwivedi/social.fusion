@@ -256,3 +256,13 @@
 - **Database Collections Affected:** None
 - **Status / Verification:** Success
 ---
+### [TIMESTAMP: 2026-07-31 03:24:40] - Step 18
+- **User Prompt:** "Fix deployment build error on Linux ARM64 in Coolify (Cannot find module './rolldown-binding.linux-arm64-gnu.node')."
+- **Agent Action Taken:** Created `client/.nixpacks.toml` forcing Node 22 and optional dependency inclusion during Nixpacks build phases. Installed cross-platform Linux ARM64 (`@rolldown/binding-linux-arm64-gnu`), Linux x64 (`@rolldown/binding-linux-x64-gnu`), and Windows x64 (`@rolldown/binding-win32-x64-msvc`) native bindings under `optionalDependencies` in `client/package.json`. Verified local production build (`npm run build`) succeeded cleanly with zero errors.
+- **Files Created/Modified:**
+  - `client/.nixpacks.toml` (Created)
+  - `client/package.json` (Modified)
+  - `client/package-lock.json` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---
