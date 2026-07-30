@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const Post = require('../models/Post');
 const AuditLog = require('../models/AuditLog');
 
 const searchUsers = async (req, res) => {
@@ -27,6 +28,132 @@ const searchUsers = async (req, res) => {
   } catch (error) {
     console.error('Search Users Error:', error);
     res.status(500).json({ message: 'Failed to search users' });
+  }
+};
+
+const getUserProfile = async (req, res) => {
+  try {
+    const { userId: targetUserId } = req.params;
+    const currentUserId = req.user ? req.user.id : null;
+
+    const targetUser = await User.findById(targetUserId).select(
+      '-passwordHash -otpCode -otpExpiresAt'
+    );
+
+    if (!targetUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Fetch target user's posts
+    const posts = await Post.find({ authorId: targetUserId })
+      .sort({ createdAt: -1 })
+      .populate('authorId', 'username avatarUrl role');
+
+    let isFriend = false;
+    let isFollowing = false;
+    let hasPendingRequest = false;
+
+    if (currentUserId) {
+      isFriend = targetUser.friends.some((id) => id.toString() === currentUserId);
+      isFollowing = (targetUser.followers || []).some((id) => id.toString() === currentUserId);
+      hasPendingRequest = (targetUser.friendRequests || []).some(
+        (r) => r.sender.toString() === currentUserId && r.status === 'pending'
+      );
+    }
+
+    res.json({
+      user: {
+        _id: targetUser._id,
+        username: targetUser.username,
+        fullName: targetUser.fullName,
+        email: targetUser.email,
+        avatarUrl: targetUser.avatarUrl,
+        bio: targetUser.bio,
+        role: targetUser.role,
+        status: targetUser.status,
+        lastSeen: targetUser.lastSeen,
+        isPrivate: targetUser.isPrivate || false,
+        friendsCount: targetUser.friends.length,
+        followersCount: (targetUser.followers || []).length,
+        followingCount: (targetUser.following || []).length,
+        postsCount: posts.length
+      },
+      isFriend,
+      isFollowing,
+      hasPendingRequest,
+      posts
+    });
+  } catch (error) {
+    console.error('Get User Profile Error:', error);
+    res.status(500).json({ message: 'Failed to fetch user profile' });
+  }
+};
+
+const toggleFollow = async (req, res) => {
+  try {
+    const currentUserId = req.user.id;
+    const { targetId } = req.body;
+
+    if (currentUserId === targetId) {
+      return res.status(400).json({ message: 'Cannot follow yourself' });
+    }
+
+    const currentUser = await User.findById(currentUserId);
+    const targetUser = await User.findById(targetId);
+
+    if (!currentUser || !targetUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const index = targetUser.followers.indexOf(currentUserId);
+    let isFollowing = false;
+
+    if (index === -1) {
+      targetUser.followers.push(currentUserId);
+      currentUser.following.push(targetId);
+      isFollowing = true;
+    } else {
+      targetUser.followers.splice(index, 1);
+      const followingIndex = currentUser.following.indexOf(targetId);
+      if (followingIndex !== -1) currentUser.following.splice(followingIndex, 1);
+    }
+
+    await targetUser.save();
+    await currentUser.save();
+
+    res.json({
+      message: isFollowing ? 'Followed user successfully' : 'Unfollowed user',
+      isFollowing,
+      followersCount: targetUser.followers.length
+    });
+  } catch (error) {
+    console.error('Toggle Follow Error:', error);
+    res.status(500).json({ message: 'Failed to toggle follow' });
+  }
+};
+
+const removeFriend = async (req, res) => {
+  try {
+    const currentUserId = req.user.id;
+    const { friendId } = req.body;
+
+    const user = await User.findById(currentUserId);
+    const friendUser = await User.findById(friendId);
+
+    if (!user || !friendUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    user.friends = user.friends.filter((id) => id.toString() !== friendId);
+    friendUser.friends = friendUser.friends.filter((id) => id.toString() !== currentUserId);
+
+    await user.save();
+    await friendUser.save();
+
+    res.json({ message: 'Friend removed successfully' });
+  } catch (error) {
+    console.error('Remove Friend Error:', error);
+    res.status(500).json({ message: 'Failed to remove friend' });
   }
 };
 
@@ -245,7 +372,7 @@ const getBlockedUsers = async (req, res) => {
 const updateLocation = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { coordinates } = req.body; // [longitude, latitude]
+    const { coordinates } = req.body;
 
     if (!coordinates || !Array.isArray(coordinates) || coordinates.length !== 2) {
       return res.status(400).json({ message: 'Coordinates [lng, lat] required' });
@@ -275,6 +402,9 @@ const updateLocation = async (req, res) => {
 
 module.exports = {
   searchUsers,
+  getUserProfile,
+  toggleFollow,
+  removeFriend,
   addFriend,
   getFriends,
   getFriendRequests,

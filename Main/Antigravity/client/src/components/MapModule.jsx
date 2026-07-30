@@ -4,6 +4,7 @@ import L from 'leaflet';
 import { motion } from 'framer-motion';
 import { MapPin, Navigation, Compass, ShieldCheck, RefreshCw, Radio } from 'lucide-react';
 import axios from 'axios';
+import { useTheme } from '../context/ThemeContext';
 
 const API_URL = 'http://localhost:5000/api';
 
@@ -13,10 +14,10 @@ const createCustomIcon = (avatarUrl, isOnline, name) => {
     className: 'custom-map-marker',
     html: `
       <div class="relative group cursor-pointer">
-        <div class="w-10 h-10 rounded-full border-2 ${isOnline ? 'border-emerald-400 shadow-[0_0_12px_#34d399]' : 'border-slate-500'} bg-slate-900 overflow-hidden shadow-2xl">
+        <div class="w-10 h-10 rounded-full border-2 ${isOnline ? 'border-emerald-400 shadow-[0_0_12px_#34d399]' : 'border-slate-400'} overflow-hidden shadow-2xl bg-black/40">
           <img src="${avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'}" class="w-full h-full object-cover" />
         </div>
-        <div class="absolute -bottom-1 -right-1 w-3 h-3 rounded-full ${isOnline ? 'bg-emerald-400' : 'bg-slate-500'} ring-2 ring-slate-900"></div>
+        <div class="absolute -bottom-1 -right-1 w-3 h-3 rounded-full ${isOnline ? 'bg-emerald-400' : 'bg-slate-400'} ring-2 ring-white"></div>
       </div>
     `,
     iconSize: [40, 40],
@@ -35,6 +36,7 @@ function ChangeView({ center }) {
 }
 
 export default function MapModule({ currentUser, token }) {
+  const { theme } = useTheme();
   const [userLocation, setUserLocation] = useState([20.5937, 78.9629]); // Default India center
   const [hasLocationPermission, setHasLocationPermission] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -99,31 +101,38 @@ export default function MapModule({ currentUser, token }) {
     }
   };
 
+  const tileUrl = theme === 'dark'
+    ? 'https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png'
+    : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+
   return (
-    <div className="h-full w-full flex flex-col bg-slate-900/40 rounded-3xl border border-white/10 overflow-hidden backdrop-blur-xl relative">
-      {/* Map Control Floating Header */}
-      <div className="absolute top-4 left-4 right-4 z-[400] flex items-center justify-between bg-slate-950/80 backdrop-blur-md p-3.5 rounded-2xl border border-white/10 shadow-2xl">
+    <div className="h-full w-full flex flex-col glass-panel rounded-3xl overflow-hidden relative">
+      {/* Map Control Floating Translucent Header */}
+      <div className="absolute top-4 left-4 right-4 z-[400] flex items-center justify-between glass-card p-3.5 rounded-2xl shadow-2xl">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-rose-500/20 border border-rose-500/30">
-            <Radio className="w-5 h-5 text-rose-400 animate-pulse" />
+            <Radio className="w-5 h-5 text-rose-500 animate-pulse" />
           </div>
           <div>
-            <h4 className="font-extrabold text-sm text-white">Live Geolocation Map</h4>
-            <p className="text-[10px] text-slate-400">
-              Refresh Frequency: <span className="text-rose-300 font-semibold">{currentUser?.locationUpdateMode || '5min'}</span>
+            <h4 className="font-extrabold text-sm">Live Geolocation Map</h4>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold">
+              Refresh Frequency: <span className="text-rose-500 font-extrabold">{currentUser?.locationUpdateMode || '5min'}</span>
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <button
+          <motion.button
+            whileHover={{ scale: 1.04, brightness: 1.15 }}
+            whileTap={{ scale: 0.93 }}
+            transition={{ type: 'spring', stiffness: 450, damping: 22 }}
             onClick={requestLocation}
             disabled={locating}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-600/30 border border-purple-500/40 text-purple-300 hover:text-white text-xs font-bold transition-all shadow-md"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-cyan-500 text-white text-xs font-extrabold shadow-md"
           >
             <Navigation className={`w-3.5 h-3.5 ${locating ? 'animate-spin' : ''}`} />
             {locating ? 'Locating...' : 'My Location'}
-          </button>
+          </motion.button>
         </div>
       </div>
 
@@ -134,13 +143,13 @@ export default function MapModule({ currentUser, token }) {
           zoom={13}
           scrollWheelZoom={true}
           className="w-full h-full z-0"
-          style={{ background: '#090d16' }}
         >
           <ChangeView center={userLocation} />
-          {/* Dark Mode CartoDB TileLayer */}
+          {/* Dynamic Theme CartoDB TileLayer */}
           <TileLayer
+            key={theme}
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-            url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+            url={tileUrl}
           />
 
           {/* Current User Marker */}
@@ -149,9 +158,9 @@ export default function MapModule({ currentUser, token }) {
             icon={createCustomIcon(currentUser?.avatarUrl, true, currentUser?.username)}
           >
             <Popup className="custom-popup">
-              <div className="p-1 text-slate-900 font-sans">
-                <p className="font-bold text-xs">{currentUser?.username} (You)</p>
-                <p className="text-[10px] text-slate-600">Location Live Synced</p>
+              <div className="p-1 font-sans">
+                <p className="font-extrabold text-xs">{currentUser?.username} (You)</p>
+                <p className="text-[10px] text-slate-500 font-bold">Location Live Synced</p>
               </div>
             </Popup>
           </Marker>
@@ -164,9 +173,9 @@ export default function MapModule({ currentUser, token }) {
               icon={createCustomIcon(friend.avatarUrl, friend.status === 'online', friend.username)}
             >
               <Popup>
-                <div className="p-1 text-slate-900 font-sans">
-                  <p className="font-bold text-xs">{friend.username}</p>
-                  <p className="text-[10px] text-emerald-600 font-semibold">{friend.status === 'online' ? 'Online Now' : 'Offline'}</p>
+                <div className="p-1 font-sans">
+                  <p className="font-extrabold text-xs">{friend.username}</p>
+                  <p className="text-[10px] text-emerald-500 font-extrabold">{friend.status === 'online' ? 'Online Now' : 'Offline'}</p>
                 </div>
               </Popup>
             </Marker>

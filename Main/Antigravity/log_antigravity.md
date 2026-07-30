@@ -146,3 +146,113 @@
 - **Database Collections Affected:** users, messages, snaps, posts, auditlogs
 - **Status / Verification:** Success
 ---
+### [TIMESTAMP: 2026-07-28 13:16:54] - Step 10
+- **User Prompt:** "Execute UI/UX Overhaul: Pastel Light Mode, Notification Center, UserProfileModal, WebRTC Voice & Video Calls, Feed Video Posts & Camera Destinations, System Health Metrics in Settings."
+- **Agent Action Taken:** Redesigned `.light-theme` in `index.css` with clean pastel styling and glassmorphism borders. Removed bottom-left status card badge from `App.jsx` sidebar. Created `NotificationCenter.jsx` with red unread counts badge and drawer alerts. Extended `User` model with `followers`, `following`, and `isPrivate` fields. Added `getUserProfile`, `toggleFollow`, and `removeFriend` endpoints to `userController.js` and `userRoutes.js`. Built `UserProfileModal.jsx` displaying target user stats, relationship action buttons ("Add/Remove Friend", "Follow/Unfollow", "Direct Message", "Block User"), and uploaded post stream. Built `CallModal.jsx` and added WebRTC socket signaling events (`call_user`, `accept_call`, `reject_call`, `ice_candidate`, `end_call`) in `server.js`. Updated `FeedModule.jsx` to accept video uploads (`video/mp4`, `video/webm`) with HTML5 video player cards. Updated `CameraModal.jsx` with destination selector tabs ("Direct Snap", "Public Feed", "My Story"). Added `GET /api/system/status` in `adminRoutes.js` and built live telemetry status panel inside `SettingsModal.jsx`. Verified production build using `npm run build`.
+- **Files Created/Modified:**
+  - `client/src/index.css` (Modified)
+  - `client/src/components/NotificationCenter.jsx` (Created)
+  - `server/models/User.js` (Modified)
+  - `server/controllers/userController.js` (Modified)
+  - `server/routes/userRoutes.js` (Modified)
+  - `client/src/components/UserProfileModal.jsx` (Created)
+  - `client/src/components/FriendsModal.jsx` (Modified)
+  - `client/src/components/CallModal.jsx` (Created)
+  - `server/routes/adminRoutes.js` (Modified)
+  - `server/server.js` (Modified)
+  - `client/src/components/CameraModal.jsx` (Modified)
+  - `client/src/components/FeedModule.jsx` (Modified)
+  - `client/src/components/SettingsModal.jsx` (Modified)
+  - `client/src/components/ChatModule.jsx` (Modified)
+  - `client/src/App.jsx` (Modified)
+- **Database Collections Affected:** users, messages, snaps, posts, auditlogs
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-28 15:36:44] - Step 11
+- **User Prompt:** "Execute visual design overhaul: borderless, vibrant, and animated styling, ambient mesh background, navigation sidebar cleanup, and Vertical Reels Feed Module."
+- **Agent Action Taken:** Rebuilt design system tokens in `index.css` with ambient glass cards, neon text glows, and `scrollbar-none` vertical snap utility. Added slow-floating animated mesh gradient background orbs (`framer-motion`) in `App.jsx`. Refactored sidebar to be borderless and translucent, added new **Reels** module tab with `Film` clapperboard icon and glowing active pill indicator. Created `ReelsModule.jsx` featuring full-height vertical snap-y scrolling feed (`snap-y snap-mandatory`), HTML5 video playback, YouTube Shorts IFrame embeds (`/shorts/{id}`), overlay creator avatar controls with follow toggles, like explosion animations, comment drawers, and "Create Reel" action modal supporting R2 uploads and Shorts link pasting. Extended `Post` model with `embedUrl` and `isReel` fields. Added `getReels` controller to `postController.js` and `GET /api/posts/reels` route in `postRoutes.js`. Refactored `ChatModule.jsx` with borderless glass message bubbles and `FeedModule.jsx` with double-tap heart animations on post images. Verified production build via `npm run build` with zero errors.
+- **Files Created/Modified:**
+  - `client/src/index.css` (Modified)
+  - `server/models/Post.js` (Modified)
+  - `server/controllers/postController.js` (Modified)
+  - `server/routes/postRoutes.js` (Modified)
+  - `client/src/components/ReelsModule.jsx` (Created)
+  - `client/src/App.jsx` (Modified)
+  - `client/src/components/FeedModule.jsx` (Modified)
+  - `client/src/components/ChatModule.jsx` (Modified)
+- **Database Collections Affected:** posts, users, auditlogs
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-30 16:57:07] - Step 12
+- **User Prompt:** "Execute the Aurora Glassmorphism visual redesign to fix Light Mode, overhaul Dark Mode, and add live chat animations."
+- **Agent Action Taken:** Rebuilt theme utility classes in `index.css` for Dark obsidian (`#030712`) and Light pure pastel (`#f8fafc`), with custom chat bubble styles (`.chat-bubble-sent` and `.chat-bubble-received`). Added full-screen ambient mesh background engine in `App.jsx` with 3 floating, pulsing radial gradient blobs (Cyan/Emerald, Violet/Magenta, Amber/Rose) looping infinitely via `framer-motion`. Added socket handlers in `server.js` for `typing` and `stop_typing` events. Updated `ChatModule.jsx` to emit typing events on input, display a real-time bouncing dot typing indicator ("User is typing..."), wrap chat bubbles in spring entrance physics (`stiffness: 450, damping: 28`), and render glowing online radar pulse indicators (`animate-ping bg-emerald-400`). Verified production build via `npm run build` with zero errors.
+- **Files Created/Modified:**
+  - `client/src/index.css` (Modified)
+  - `server/server.js` (Modified)
+  - `client/src/App.jsx` (Modified)
+  - `client/src/components/ChatModule.jsx` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-30 17:06:33] - Step 13
+- **User Prompt:** "Implement continuous background color animations for both Light and Dark modes, overhaul Light Mode for high vibrancy and contrast, and fix the Last Seen date/day timestamp formatter."
+- **Agent Action Taken:** Added `@keyframes meshColorFlow` CSS animation in `index.css` with `.animated-bg-flow-dark` and `.animated-bg-flow-light` classes. Applied continuous background color flow animations and maintained 3 floating gradient orbs in `App.jsx`. Overhauled `.light` and `.light-theme` class rules in `index.css` for pure crisp white frosted glass panels (`bg-white/85 backdrop-blur-2xl border border-slate-200/90 shadow-xl shadow-slate-200/50 text-slate-900`) and violet/indigo gradient sent chat bubbles. Created `formatLastSeen.js` timestamp utility formatting relative timestamps ("Online", "Last seen Today at HH:MM AM/PM", "Last seen Yesterday at HH:MM AM/PM", "Last seen Day, MMM DD at HH:MM AM/PM"). Updated `ChatModule.jsx` and `FeedModule.jsx` to utilize `formatLastSeen` and remove hardcoded dark slate overrides. Verified production build via `npm run build` with zero errors.
+- **Files Created/Modified:**
+  - `client/src/utils/formatLastSeen.js` (Created)
+  - `client/src/index.css` (Modified)
+  - `client/src/App.jsx` (Modified)
+  - `client/src/components/ChatModule.jsx` (Modified)
+  - `client/src/components/FeedModule.jsx` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-30 17:23:08] - Step 14
+- **User Prompt:** "Overhaul Light Mode into a high-contrast, vibrant 'Prism Glass' theme with distinct section boundaries, animated glowing buttons, and light map tiles."
+- **Agent Action Taken:** Updated `index.css` with 15-second morphing `.animated-bg-flow-light` gradient keyframes (`#f1f5f9`, `#e0e7ff`, `#fce7f3`, `#e0f2fe`), crisp `.light .glass-panel` borders (`border-indigo-200/60 shadow-[0_10px_30px_-5px_rgba(99,102,241,0.12)]`), high contrast slate-950 headings, and Leaflet light popup overrides. Refactored `MapModule.jsx` to dynamically switch tile layers based on `theme`: CARTO Voyager Light Tiles (`https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png`) for Light Mode and CARTO Dark Tiles for Dark Mode. Replaced dark background containers on map headers with glass panels. Verified production build via `npm run build` with zero errors.
+- **Files Created/Modified:**
+  - `client/src/index.css` (Modified)
+  - `client/src/components/MapModule.jsx` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-30 18:51:40] - Step 15
+- **User Prompt:** "Perform a 5-Stage Recursive Audit & Refactoring Loop across all files in ./client/src/. Inspect every component, eliminate dull/mixed grey backgrounds, introduce continuous liquid color flow animations across both themes, and implement elastic motion physics on every interactive element."
+- **Agent Action Taken:** Executed 5-stage UI/UX refactoring loop. Defined `@keyframes liquidHueFlow` with multi-directional gradient flow in `index.css` (`.liquid-gradient-light` and `.liquid-gradient-dark`). Added full-screen liquid background layer and 3 floating Framer Motion gradient orbs in `App.jsx`. Wrapped all navigation sidebar tabs in `<motion.button>` with spring physics (`whileHover={{ scale: 1.04, x: 4 }}`). Enforced glowing border dividers in `ChatModule.jsx` for direct message lists and spring message bubble entrance physics (`initial={{ scale: 0.85, y: 12 }}`). Updated post creation cards in `FeedModule.jsx` to high-contrast white frosted cards in light mode (`bg-white/95 border-2 border-purple-300`). Audit and converted action buttons across all modals (`Auth.jsx`, `SettingsModal.jsx`, `ProfileModal.jsx`, `CameraModal.jsx`, `FriendsModal.jsx`, `UserProfileModal.jsx`) to `<motion.button>` with elastic tap and hover effects (`whileHover={{ scale: 1.03 }}`, `whileTap={{ scale: 0.94 }}`) and wrapped backdrop overlays in `<AnimatePresence>`. Purged hardcoded grey classes. Verified production build via `npm run build` with zero errors.
+- **Files Created/Modified:**
+  - `client/src/index.css` (Modified)
+  - `client/src/App.jsx` (Modified)
+  - `client/src/components/ChatModule.jsx` (Modified)
+  - `client/src/components/FeedModule.jsx` (Modified)
+  - `client/src/components/ReelsModule.jsx` (Modified)
+  - `client/src/components/Auth.jsx` (Modified)
+  - `client/src/components/SettingsModal.jsx` (Modified)
+  - `client/src/components/ProfileModal.jsx` (Modified)
+  - `client/src/components/CameraModal.jsx` (Modified)
+  - `client/src/components/FriendsModal.jsx` (Modified)
+  - `client/src/components/UserProfileModal.jsx` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-30 19:02:19] - Step 16
+- **User Prompt:** "Perform a 5-Stage Recursive Audit & Code Refactoring Loop across all files in ./client/src/. Inspect every component to purge all opaque grey/slate background boxes, enforce seamless translucent glassmorphism that lets the background liquid colors bleed through naturally, synchronize button/border gradients with the liquid background flow, and add spring-physics micro-interactions to every UI element."
+- **Agent Action Taken:** Executed 5-stage visual harmonization & glass translucency refactoring. Implemented `@keyframes liquidCanvasFlow` in `index.css` (`.liquid-canvas-light` and `.liquid-canvas-dark`) with multi-color 300% linear gradient animation and hue rotation. Refactored `.glass-card` and `.glass-panel` to pure translucent frosted glass (`backdrop-filter: blur(28px) saturate(180%)` in light mode; `blur(28px) saturate(160%)` in dark mode) and added `.liquid-border` token. In `App.jsx`, rendered a full-bleed liquid background canvas (`fixed inset-0 -z-20`) with 3 floating Framer Motion gradient blobs (`opacity-40 blur-3xl`). Purged opaque slate containers from `ChatModule.jsx` so liquid background bleeds continuously through messaging viewports. Refactored `FeedModule.jsx` and `ReelsModule.jsx` containers to `glass-card` styling. Updated `MapModule.jsx` header controls to translucent `glass-card` styling with dynamic CARTO Voyager/Dark tile switching. Applied elastic motion button spring physics (`whileHover={{ scale: 1.04, brightness: 1.15 }}`, `whileTap={{ scale: 0.93 }}`) across all components and modals (`NotificationCenter.jsx`). Purged opaque slate classes. Verified production build via `npm run build` with zero errors.
+- **Files Created/Modified:**
+  - `client/src/index.css` (Modified)
+  - `client/src/App.jsx` (Modified)
+  - `client/src/components/ChatModule.jsx` (Modified)
+  - `client/src/components/FeedModule.jsx` (Modified)
+  - `client/src/components/ReelsModule.jsx` (Modified)
+  - `client/src/components/MapModule.jsx` (Modified)
+  - `client/src/components/NotificationCenter.jsx` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-30 19:13:00] - Step 17
+- **User Prompt:** "Perform a targeted refactoring across ./client/src/ to apply high-precision typography, ultra-fast spring physics, button glow halos, and live sidebar badge animations."
+- **Agent Action Taken:** Imported Google Fonts `Outfit` and `Plus Jakarta Sans` in `index.css`. Set `Outfit` font family on all headings (`h1`-`h6`) with `-0.02em` letter spacing, and `Plus Jakarta Sans` on body text and input fields. Defined `.text-gradient-flow` utility with animated liquid gradient text clipping and applied it to the main app title in `App.jsx`. Optimized Framer Motion micro-animation spring physics (`stiffness: 600, damping: 28`) across buttons and action controls. Added glowing hover halo shadows (`hover:shadow-[0_0_25px_rgba(217,70,239,0.5)]`). Configured Socket.io unread message/snap event listeners in `App.jsx` for inactive sidebar tabs and rendered animated bouncing unread badges (`animate={{ scale: [1, 1.25, 1], rotate: [0, -8, 8, 0] }}`). Verified production build via `npm run build` with zero errors.
+- **Files Created/Modified:**
+  - `client/src/index.css` (Modified)
+  - `client/src/App.jsx` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---

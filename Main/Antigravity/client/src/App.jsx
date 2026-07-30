@@ -5,6 +5,7 @@ import {
   Camera, 
   Newspaper, 
   MapPin, 
+  Film,
   LogOut, 
   Wifi, 
   User as UserIcon, 
@@ -30,10 +31,14 @@ import Auth from './components/Auth';
 import ProfileModal from './components/ProfileModal';
 import SettingsModal from './components/SettingsModal';
 import FriendsModal from './components/FriendsModal';
+import UserProfileModal from './components/UserProfileModal';
 import CameraModal from './components/CameraModal';
+import CallModal from './components/CallModal';
+import NotificationCenter from './components/NotificationCenter';
 import ChatModule from './components/ChatModule';
 import FeedModule from './components/FeedModule';
 import MapModule from './components/MapModule';
+import ReelsModule from './components/ReelsModule';
 import { useTheme } from './context/ThemeContext';
 import { useToast } from './context/ToastContext';
 
@@ -53,13 +58,21 @@ export default function App() {
   const [socket, setSocket] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
 
-  // Modals
+  // Unread badge counters per tab for inactive notifications
+  const [unreadTabs, setUnreadTabs] = useState({ chats: 0, feed: 0, reels: 0, map: 0 });
+
+  // Modals state
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isFriendsOpen, setIsFriendsOpen] = useState(false);
   const [isGlobalCameraOpen, setIsGlobalCameraOpen] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState(null);
 
-  // Global Search State
+  // WebRTC Call state
+  const [callData, setCallData] = useState(null);
+  const [isCallOpen, setIsCallOpen] = useState(false);
+
+  // Global Search state
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -72,6 +85,11 @@ export default function App() {
       setLoading(false);
     }
   }, [token]);
+
+  useEffect(() => {
+    // Clear unread badge for the tab when activeTab changes
+    setUnreadTabs((prev) => ({ ...prev, [activeTab]: 0 }));
+  }, [activeTab]);
 
   useEffect(() => {
     if (searchQuery.trim().length > 0 && token) {
@@ -102,11 +120,34 @@ export default function App() {
 
       newSocket.on('connect', () => setIsConnected(true));
       newSocket.on('disconnect', () => setIsConnected(false));
+
+      newSocket.on('receive_message', () => {
+        if (activeTab !== 'chats') {
+          setUnreadTabs((prev) => ({ ...prev, chats: prev.chats + 1 }));
+        }
+      });
+
+      newSocket.on('receive_snap', () => {
+        if (activeTab !== 'chats') {
+          setUnreadTabs((prev) => ({ ...prev, chats: prev.chats + 1 }));
+        }
+      });
+
+      newSocket.on('incoming_call', ({ fromUserId, callerInfo, signalData, callType }) => {
+        setCallData({
+          callType: callType || 'video',
+          isIncoming: true,
+          targetUser: callerInfo || { _id: fromUserId, username: 'Incoming Caller' },
+          signalData
+        });
+        setIsCallOpen(true);
+      });
+
       setSocket(newSocket);
 
       return () => newSocket.disconnect();
     }
-  }, [user, token]);
+  }, [user, token, activeTab]);
 
   const fetchUserProfile = async (authToken) => {
     try {
@@ -171,7 +212,7 @@ export default function App() {
           transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
           className="w-12 h-12 border-4 border-purple-500 border-t-transparent rounded-full mb-4"
         />
-        <p className="text-slate-400 text-sm font-medium">Loading Social Fusion...</p>
+        <p className="text-slate-400 text-sm font-bold">Loading Social Fusion...</p>
       </div>
     );
   }
@@ -180,12 +221,15 @@ export default function App() {
     return (
       <div className="relative">
         <div className="fixed top-4 right-4 z-50">
-          <button
+          <motion.button
+            whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+            whileTap={{ scale: 0.92 }}
+            transition={{ type: "spring", stiffness: 600, damping: 28 }}
             onClick={() => setGuestMode(true)}
-            className="px-4 py-2 rounded-xl bg-purple-600/30 border border-purple-500/40 text-purple-300 hover:text-white font-bold text-xs shadow-lg backdrop-blur-md"
+            className="px-4 py-2 rounded-xl bg-purple-600/40 border border-purple-400/50 text-purple-200 hover:text-white font-extrabold text-xs shadow-lg backdrop-blur-md"
           >
             Explore as Guest Preview Mode
-          </button>
+          </motion.button>
         </div>
         <Auth onAuthSuccess={handleAuthSuccess} />
       </div>
@@ -194,24 +238,65 @@ export default function App() {
 
   const navItems = [
     { id: 'chats', label: 'Chats', icon: MessageSquare, color: 'text-emerald-400' },
-    { id: 'feed', label: 'Feed', icon: Newspaper, color: 'text-blue-400' },
+    { id: 'feed', label: 'Feed', icon: Newspaper, color: 'text-cyan-400' },
+    { id: 'reels', label: 'Reels', icon: Film, color: 'text-amber-400' },
     { id: 'map', label: 'Live Map', icon: MapPin, color: 'text-rose-400' }
   ];
 
   return (
-    <div className="min-h-screen w-full bg-slate-950 text-slate-100 flex flex-col font-sans overflow-hidden">
-      {/* Top Header */}
-      <header className="h-16 bg-slate-900/80 backdrop-blur-xl border-b border-white/10 px-6 flex items-center justify-between sticky top-0 z-30 shadow-md">
+    <div className={`min-h-screen w-full transition-colors duration-500 flex flex-col font-sans overflow-hidden relative ${theme}`}>
+      {/* Full-Bleed Animated Liquid Canvas Layer */}
+      <div
+        className={`fixed inset-0 -z-20 ${
+          theme === 'dark' ? 'liquid-canvas-dark' : 'liquid-canvas-light'
+        }`}
+      />
+
+      {/* Floating Gradient Orbs */}
+      <div className="fixed inset-0 -z-10 pointer-events-none opacity-40 blur-3xl overflow-hidden">
+        <motion.div
+          animate={{
+            x: [0, 140, -70, 0],
+            y: [0, -100, 80, 0],
+            scale: [1, 1.3, 0.9, 1]
+          }}
+          transition={{ duration: 16, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
+          className="absolute -top-40 -left-40 w-[36rem] h-[36rem] rounded-full bg-gradient-to-br from-cyan-400 to-emerald-500 opacity-80"
+        />
+
+        <motion.div
+          animate={{
+            x: [0, -160, 100, 0],
+            y: [0, 120, -90, 0],
+            scale: [1, 1.35, 0.95, 1]
+          }}
+          transition={{ duration: 20, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
+          className="absolute top-1/3 -right-40 w-[38rem] h-[38rem] rounded-full bg-gradient-to-br from-fuchsia-500 to-violet-600 opacity-80"
+        />
+
+        <motion.div
+          animate={{
+            x: [0, 100, -110, 0],
+            y: [0, 130, 60, 0],
+            scale: [1, 1.25, 0.85, 1]
+          }}
+          transition={{ duration: 18, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
+          className="absolute -bottom-40 left-1/3 w-[34rem] h-[34rem] rounded-full bg-gradient-to-br from-rose-500 to-amber-500 opacity-80"
+        />
+      </div>
+
+      {/* Top Header Bar */}
+      <header className="h-16 px-6 flex items-center justify-between sticky top-0 z-30 shadow-lg bg-white/40 dark:bg-slate-950/40 backdrop-blur-3xl border-b border-white/30 dark:border-white/10">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 shadow-lg shadow-purple-500/20">
+          <div className="p-2 rounded-xl bg-gradient-to-tr from-rose-500 via-purple-600 to-cyan-500 shadow-lg shadow-purple-500/20">
             <Layers className="w-5 h-5 text-white" />
           </div>
-          <span className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
+          <span className="font-extrabold text-2xl tracking-tight text-gradient-flow">
             social.fusion
           </span>
 
           {guestMode && (
-            <span className="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold animate-pulse">
+            <span className="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-xs font-extrabold animate-pulse">
               Guest Preview Mode
             </span>
           )}
@@ -226,41 +311,47 @@ export default function App() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search users by name, email..."
-              className="w-full bg-slate-950/80 border border-white/10 rounded-2xl py-2 pl-10 pr-4 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-all"
+              className="w-full border rounded-2xl py-2 pl-10 pr-4 text-xs font-semibold transition-all focus:outline-none focus:border-purple-500 shadow-inner"
             />
 
             {searchQuery.trim().length > 0 && (
-              <div className="absolute top-12 left-0 right-0 bg-slate-900 border border-white/10 rounded-2xl p-2 shadow-2xl z-50 max-h-72 overflow-y-auto space-y-1">
+              <div className="absolute top-12 left-0 right-0 glass-panel rounded-2xl p-2 shadow-2xl z-50 max-h-72 overflow-y-auto space-y-1">
                 {isSearching ? (
-                  <p className="text-xs text-slate-400 p-2 text-center">Searching...</p>
+                  <p className="text-xs text-slate-400 p-2 text-center font-bold">Searching...</p>
                 ) : searchResults.length > 0 ? (
                   searchResults.map((u) => (
                     <div
                       key={u._id}
-                      className="flex items-center justify-between p-2 rounded-xl hover:bg-slate-800 text-xs"
+                      className="flex items-center justify-between p-2 rounded-xl hover:bg-purple-500/20 text-xs"
                     >
-                      <div className="flex items-center gap-2">
+                      <div
+                        onClick={() => { setSelectedUserId(u._id); setSearchQuery(''); }}
+                        className="flex items-center gap-2 cursor-pointer group"
+                      >
                         <img
                           src={u.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'}
                           alt={u.username}
-                          className="w-8 h-8 rounded-full object-cover"
+                          className="w-8 h-8 rounded-full object-cover group-hover:border-purple-500 border border-transparent transition-all"
                         />
                         <div>
-                          <p className="font-bold text-white leading-tight">{u.username}</p>
-                          <p className="text-[10px] text-slate-400">{u.fullName || u.email}</p>
+                          <p className="font-extrabold leading-tight group-hover:text-purple-500 transition-all">{u.username}</p>
+                          <p className="text-[10px] text-slate-400 font-semibold">{u.fullName || u.email}</p>
                         </div>
                       </div>
-                      <button
+                      <motion.button
+                        whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+                        whileTap={{ scale: 0.92 }}
+                        transition={{ type: "spring", stiffness: 600, damping: 28 }}
                         onClick={() => handleAddFriend(u._id)}
-                        className="p-1.5 rounded-lg bg-purple-600/30 hover:bg-purple-600 text-purple-300 hover:text-white transition-all"
+                        className="p-1.5 rounded-lg bg-purple-600/20 hover:bg-purple-600 text-purple-400 hover:text-white transition-all"
                         title="Add Friend"
                       >
                         <UserPlus className="w-3.5 h-3.5" />
-                      </button>
+                      </motion.button>
                     </div>
                   ))
                 ) : (
-                  <p className="text-xs text-slate-400 p-2 text-center">No matching users found</p>
+                  <p className="text-xs text-slate-400 p-2 text-center font-bold">No matching users found</p>
                 )}
               </div>
             )}
@@ -270,44 +361,67 @@ export default function App() {
         {/* Action Controls */}
         <div className="flex items-center gap-3">
           {!guestMode && user && (
-            <button
+            <motion.button
+              whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+              whileTap={{ scale: 0.92 }}
+              transition={{ type: "spring", stiffness: 600, damping: 28 }}
               onClick={() => setIsGlobalCameraOpen(true)}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-xs shadow-lg shadow-purple-500/20 hover:scale-105 transition-all"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25 hover:shadow-[0_0_25px_rgba(217,70,239,0.5)] dark:hover:shadow-[0_0_25px_rgba(217,70,239,0.5)]"
             >
               <Camera className="w-4 h-4" /> Camera
-            </button>
+            </motion.button>
           )}
 
           {!guestMode && user && (
-            <button
-              onClick={() => setIsFriendsOpen(true)}
-              title="Friends & Request Center"
-              className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-purple-400 transition-all border border-white/5 relative"
-            >
-              <Users className="w-4 h-4" />
-            </button>
+            <NotificationCenter
+              token={token}
+              socket={socket}
+              onOpenFriendsModal={() => setIsFriendsOpen(true)}
+            />
           )}
 
-          <button
+          {!guestMode && user && (
+            <motion.button
+              whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+              whileTap={{ scale: 0.92 }}
+              transition={{ type: "spring", stiffness: 600, damping: 28 }}
+              onClick={() => setIsFriendsOpen(true)}
+              title="Friends & Request Center"
+              className="p-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 transition-all border border-purple-500/20 relative"
+            >
+              <Users className="w-4 h-4" />
+            </motion.button>
+          )}
+
+          <motion.button
+            whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+            whileTap={{ scale: 0.92 }}
+            transition={{ type: "spring", stiffness: 600, damping: 28 }}
             onClick={toggleTheme}
-            className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 transition-all border border-white/5"
+            className="p-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 transition-all border border-purple-500/20"
             title="Toggle Theme"
           >
-            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-purple-400" />}
-          </button>
+            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-purple-600" />}
+          </motion.button>
 
           {guestMode ? (
-            <button
+            <motion.button
+              whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+              whileTap={{ scale: 0.92 }}
+              transition={{ type: "spring", stiffness: 600, damping: 28 }}
               onClick={() => setGuestMode(false)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 text-white font-bold text-xs shadow-lg"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 text-white font-extrabold text-xs shadow-lg"
             >
               <LogIn className="w-3.5 h-3.5" /> Sign In / Register
-            </button>
+            </motion.button>
           ) : (
-            <div className="flex items-center gap-3 pl-2 border-l border-white/10">
-              <button
+            <div className="flex items-center gap-3 pl-2 border-l border-white/20">
+              <motion.button
+                whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+                whileTap={{ scale: 0.92 }}
+                transition={{ type: "spring", stiffness: 600, damping: 28 }}
                 onClick={() => setIsProfileOpen(true)}
-                className="flex items-center gap-2 p-1.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-white/10 transition-all text-left"
+                className="flex items-center gap-2 p-1.5 rounded-xl border border-purple-500/20 transition-all text-left glass-card"
               >
                 <div className="w-7 h-7 rounded-full bg-purple-500 overflow-hidden">
                   <img
@@ -316,72 +430,89 @@ export default function App() {
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <span className="text-xs font-bold text-white hidden sm:block">{user.username}</span>
-              </button>
+                <span className="text-xs font-extrabold hidden sm:block">{user.username}</span>
+              </motion.button>
 
-              <button
+              <motion.button
+                whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+                whileTap={{ scale: 0.92 }}
+                transition={{ type: "spring", stiffness: 600, damping: 28 }}
                 onClick={() => setIsSettingsOpen(true)}
-                className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 transition-all border border-white/5"
+                className="p-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 transition-all border border-purple-500/20 hover:shadow-[0_0_25px_rgba(217,70,239,0.5)]"
               >
-                <Settings className="w-4 h-4" />
-              </button>
+                <Settings className="w-4 h-4 text-purple-300 dark:text-purple-300" />
+              </motion.button>
 
-              <button
+              <motion.button
+                whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+                whileTap={{ scale: 0.92 }}
+                transition={{ type: "spring", stiffness: 600, damping: 28 }}
                 onClick={handleLogout}
-                className="p-2 rounded-xl bg-slate-800/80 hover:bg-rose-500/20 hover:text-rose-400 text-slate-400 transition-all border border-white/5"
+                className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 transition-all border border-rose-500/20"
               >
                 <LogOut className="w-4 h-4" />
-              </button>
+              </motion.button>
             </div>
           )}
         </div>
       </header>
 
       {/* Main Layout Area */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex overflow-hidden z-10">
         {/* Navigation Sidebar */}
-        <aside className="w-64 bg-slate-900/60 backdrop-blur-lg border-r border-white/10 p-4 flex flex-col justify-between hidden md:flex">
+        <aside className="w-64 p-4 flex flex-col justify-between hidden md:flex shrink-0 bg-white/35 dark:bg-slate-950/35 backdrop-blur-3xl border-r border-white/30 dark:border-white/10">
           <div className="space-y-2">
-            <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+            <p className="px-3 text-[11px] font-extrabold uppercase tracking-wider text-purple-500 dark:text-purple-400 mb-2">
               Social Modules
             </p>
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
+              const unreadCount = unreadTabs[item.id] || 0;
+
               return (
-                <button
+                <motion.button
                   key={item.id}
+                  whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+                  whileTap={{ scale: 0.92 }}
+                  transition={{ type: "spring", stiffness: 600, damping: 28 }}
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-semibold transition-all relative ${
+                  className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-extrabold transition-all relative ${
                     isActive
-                      ? 'bg-gradient-to-r from-purple-600/30 to-indigo-600/30 text-white border border-purple-500/30 shadow-lg'
-                      : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'
+                      ? 'bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white shadow-lg shadow-purple-500/30'
+                      : 'text-slate-700 dark:text-slate-300 hover:bg-purple-500/10 hover:text-purple-500'
                   }`}
                 >
-                  <Icon className={`w-5 h-5 ${item.color}`} />
-                  <span>{item.label}</span>
+                  <div className="flex items-center gap-3.5">
+                    <Icon className={`w-5 h-5 ${isActive ? 'text-white' : item.color}`} />
+                    <span>{item.label}</span>
+                  </div>
+
+                  {/* Task 3: Bouncing Unread Counter Badge for Inactive Tabs */}
+                  {unreadCount > 0 && !isActive && (
+                    <motion.span
+                      animate={{ scale: [1, 1.25, 1], rotate: [0, -8, 8, 0] }}
+                      transition={{ duration: 0.4, type: "spring" }}
+                      className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold shadow-md animate-pulse"
+                    >
+                      {unreadCount}
+                    </motion.span>
+                  )}
+
                   {isActive && (
                     <motion.div
                       layoutId="sidebarActive"
-                      className="absolute right-2 w-1.5 h-5 rounded-full bg-purple-500"
+                      className="absolute right-2 w-1.5 h-5 rounded-full bg-white shadow-[0_0_12px_#ffffff]"
                     />
                   )}
-                </button>
+                </motion.button>
               );
             })}
-          </div>
-
-          <div className="bg-slate-950/60 p-3 rounded-2xl border border-white/5 text-xs text-slate-400 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-purple-400 shrink-0" />
-            <div>
-              <p className="font-semibold text-slate-300">Phase 2 Active</p>
-              <p className="text-[10px] text-slate-400">Pure Real-Time Engine</p>
-            </div>
           </div>
         </aside>
 
         {/* Workspace Display Container */}
-        <main className="flex-1 bg-slate-950 p-4 sm:p-6 overflow-hidden relative flex flex-col">
+        <main className="flex-1 bg-transparent p-4 sm:p-6 overflow-hidden relative flex flex-col">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -391,9 +522,38 @@ export default function App() {
               transition={{ duration: 0.2 }}
               className="h-full flex-1 overflow-hidden"
             >
-              {activeTab === 'chats' && <ChatModule currentUser={user || { username: 'Guest' }} socket={socket} token={token} />}
-              {activeTab === 'feed' && <FeedModule currentUser={user || { username: 'Guest' }} token={token} />}
-              {activeTab === 'map' && <MapModule currentUser={user || { username: 'Guest' }} token={token} />}
+              {activeTab === 'chats' && (
+                <ChatModule
+                  currentUser={user || { username: 'Guest' }}
+                  socket={socket}
+                  token={token}
+                  onSelectUser={(uId) => setSelectedUserId(uId)}
+                  onStartCall={(targetUser, callType) => {
+                    setCallData({ callType, isIncoming: false, targetUser });
+                    setIsCallOpen(true);
+                  }}
+                />
+              )}
+              {activeTab === 'feed' && (
+                <FeedModule
+                  currentUser={user || { username: 'Guest' }}
+                  token={token}
+                  onSelectUser={(uId) => setSelectedUserId(uId)}
+                />
+              )}
+              {activeTab === 'reels' && (
+                <ReelsModule
+                  currentUser={user || { username: 'Guest' }}
+                  token={token}
+                  onSelectUser={(uId) => setSelectedUserId(uId)}
+                />
+              )}
+              {activeTab === 'map' && (
+                <MapModule
+                  currentUser={user || { username: 'Guest' }}
+                  token={token}
+                />
+              )}
             </motion.div>
           </AnimatePresence>
         </main>
@@ -424,6 +584,20 @@ export default function App() {
           isOpen={isFriendsOpen}
           onClose={() => setIsFriendsOpen(false)}
           token={token}
+          onSelectUser={(uId) => { setSelectedUserId(uId); setIsFriendsOpen(false); }}
+        />
+      )}
+
+      {user && selectedUserId && (
+        <UserProfileModal
+          isOpen={Boolean(selectedUserId)}
+          onClose={() => setSelectedUserId(null)}
+          userId={selectedUserId}
+          token={token}
+          onStartChat={(targetUser) => {
+            setActiveTab('chats');
+            setSelectedUserId(null);
+          }}
         />
       )}
 
@@ -432,6 +606,14 @@ export default function App() {
         onClose={() => setIsGlobalCameraOpen(false)}
         token={token}
         onCapture={(dataUrl) => console.log('Global photo captured:', dataUrl)}
+      />
+
+      <CallModal
+        isOpen={isCallOpen}
+        onClose={() => { setIsCallOpen(false); setCallData(null); }}
+        callData={callData}
+        socket={socket}
+        currentUser={user || { username: 'Guest' }}
       />
     </div>
   );

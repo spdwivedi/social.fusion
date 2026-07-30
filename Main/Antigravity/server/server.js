@@ -32,6 +32,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/system', adminRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/public', publicRoutes);
@@ -43,7 +44,10 @@ app.get('/', (req, res) => {
   res.send('Social Fusion API is running');
 });
 
-// Socket.io connection & presence handling
+// Map of userId -> socketId
+const userSocketMap = new Map();
+
+// Socket.io connection, presence, WebRTC Signaling & Typing Indicators
 io.on('connection', async (socket) => {
   const userId = socket.handshake.auth?.userId || socket.handshake.query?.userId;
   console.log(`Socket connected: ${socket.id}, User ID: ${userId}`);
@@ -51,6 +55,8 @@ io.on('connection', async (socket) => {
   if (userId && mongoose.Types.ObjectId.isValid(userId)) {
     try {
       socket.userId = userId;
+      userSocketMap.set(userId.toString(), socket.id);
+      socket.join(userId.toString());
       await User.findByIdAndUpdate(userId, { status: 'online' });
       io.emit('user_status_change', { userId, status: 'online' });
     } catch (err) {
@@ -58,10 +64,64 @@ io.on('connection', async (socket) => {
     }
   }
 
+  // Real-Time Typing Indicators
+  socket.on('typing', ({ recipientId }) => {
+    if (recipientId) {
+      io.to(recipientId.toString()).emit('user_typing', { senderId: socket.userId });
+    }
+  });
+
+  socket.on('stop_typing', ({ recipientId }) => {
+    if (recipientId) {
+      io.to(recipientId.toString()).emit('user_stop_typing', { senderId: socket.userId });
+    }
+  });
+
+  // WebRTC Calling Signaling Events
+  socket.on('call_user', ({ toUserId, signalData, callerInfo, callType }) => {
+    console.log(`Call initiated from ${socket.userId} to ${toUserId}`);
+    io.to(toUserId.toString()).emit('incoming_call', {
+      fromUserId: socket.userId,
+      callerInfo,
+      signalData,
+      callType
+    });
+  });
+
+  socket.on('accept_call', ({ toUserId, signalData }) => {
+    console.log(`Call accepted by ${socket.userId} for ${toUserId}`);
+    io.to(toUserId.toString()).emit('call_accepted', {
+      signalData,
+      fromUserId: socket.userId
+    });
+  });
+
+  socket.on('reject_call', ({ toUserId }) => {
+    console.log(`Call rejected by ${socket.userId} for ${toUserId}`);
+    io.to(toUserId.toString()).emit('call_rejected', {
+      fromUserId: socket.userId
+    });
+  });
+
+  socket.on('ice_candidate', ({ toUserId, candidate }) => {
+    io.to(toUserId.toString()).emit('ice_candidate', {
+      candidate,
+      fromUserId: socket.userId
+    });
+  });
+
+  socket.on('end_call', ({ toUserId }) => {
+    console.log(`Call ended by ${socket.userId} for ${toUserId}`);
+    io.to(toUserId.toString()).emit('end_call', {
+      fromUserId: socket.userId
+    });
+  });
+
   socket.on('disconnect', async () => {
     console.log(`Socket disconnected: ${socket.id}, User ID: ${socket.userId}`);
     if (socket.userId && mongoose.Types.ObjectId.isValid(socket.userId)) {
       try {
+        userSocketMap.delete(socket.userId.toString());
         const lastSeen = new Date();
         await User.findByIdAndUpdate(socket.userId, { status: 'offline', lastSeen });
         io.emit('user_status_change', { userId: socket.userId, status: 'offline', lastSeen });

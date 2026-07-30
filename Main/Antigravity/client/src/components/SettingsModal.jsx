@@ -1,94 +1,91 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   X, 
-  ShieldCheck, 
+  Shield, 
   Lock, 
-  Eye, 
-  Bell, 
-  HelpCircle, 
-  Bug, 
-  Smartphone, 
   Key, 
-  Check, 
-  MapPin, 
-  Moon, 
-  Sun, 
-  FileText,
-  Send,
-  AlertCircle,
-  CheckCircle2
+  Activity, 
+  Server, 
+  Database, 
+  Cloud, 
+  Zap, 
+  CheckCircle2, 
+  Send, 
+  Bell, 
+  Eye, 
+  HardDrive 
 } from 'lucide-react';
 import axios from 'axios';
-import { useTheme } from '../context/ThemeContext';
+import { useToast } from '../context/ToastContext';
 
 const API_URL = 'http://localhost:5000/api';
 
 export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUser }) {
-  const { theme, toggleTheme } = useTheme();
-  const [activeTab, setActiveTab] = useState('privacy');
-
-  // Privacy states
+  const { showToast } = useToast();
+  const [activeSection, setActiveSection] = useState('privacy');
   const [readReceipts, setReadReceipts] = useState(true);
-  const [lastSeenVisibility, setLastSeenVisibility] = useState('Everyone');
-  const [typingBroadcast, setTypingBroadcast] = useState(true);
   const [locationMode, setLocationMode] = useState(user?.locationUpdateMode || '5min');
+  const [bugCategory, setBugCategory] = useState('UI Bug');
+  const [bugDescription, setBugDescription] = useState('');
+  const [submittingBug, setSubmittingBug] = useState(false);
 
-  // Security states
-  const [email, setEmail] = useState(user?.email || '');
-  const [phone, setPhone] = useState(user?.phoneNumber || '');
-  const [currentPass, setCurrentPass] = useState('');
-  const [newPass, setNewPass] = useState('');
+  // System Health state
+  const [systemStatus, setSystemStatus] = useState(null);
+  const [loadingStatus, setLoadingStatus] = useState(false);
 
-  // Bug report states
-  const [bugTitle, setBugTitle] = useState('');
-  const [bugCategory, setBugCategory] = useState('UI/UX');
-  const [bugDesc, setBugDesc] = useState('');
-  const [bugLoading, setBugLoading] = useState(false);
+  useEffect(() => {
+    if (isOpen && activeSection === 'status') {
+      fetchSystemStatus();
+    }
+  }, [isOpen, activeSection]);
 
-  const [toast, setToast] = useState('');
-
-  const showToast = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 3500);
+  const fetchSystemStatus = async () => {
+    setLoadingStatus(true);
+    try {
+      const res = await axios.get(`${API_URL}/system/status`);
+      setSystemStatus(res.data);
+    } catch (err) {
+      console.error('Error fetching system status:', err);
+    } finally {
+      setLoadingStatus(false);
+    }
   };
 
-  const handleSavePrivacy = async () => {
+  const handleUpdateLocationMode = async (mode) => {
+    setLocationMode(mode);
     try {
       const res = await axios.put(
         `${API_URL}/auth/profile`,
-        { locationUpdateMode: locationMode },
+        { locationUpdateMode: mode },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      if (res.data?.user) {
+      if (onUpdateUser && res.data.user) {
         onUpdateUser(res.data.user);
       }
-      showToast('Privacy & Status settings updated!');
+      showToast(`Location mode updated to ${mode}`);
     } catch (err) {
-      showToast('Failed to save settings');
+      showToast('Failed to update location mode', 'error');
     }
   };
 
-  const handleBugSubmit = async (e) => {
+  const handleSubmitBug = async (e) => {
     e.preventDefault();
-    if (!bugTitle || !bugDesc) {
-      showToast('Please fill in title and description');
-      return;
-    }
-    setBugLoading(true);
+    if (!bugDescription.trim()) return;
+
+    setSubmittingBug(true);
     try {
       const res = await axios.post(
         `${API_URL}/support/bug-report`,
-        { title: bugTitle, category: bugCategory, description: bugDesc },
+        { category: bugCategory, description: bugDescription },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      showToast(res.data.message || 'Bug report submitted!');
-      setBugTitle('');
-      setBugDesc('');
+      showToast(res.data.message || 'Report submitted! Thank you.');
+      setBugDescription('');
     } catch (err) {
-      showToast('Failed to submit bug report');
+      showToast('Failed to submit report', 'error');
     } finally {
-      setBugLoading(false);
+      setSubmittingBug(false);
     }
   };
 
@@ -96,253 +93,269 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/80 backdrop-blur-md">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
         <motion.div
-          initial={{ x: '100%' }}
-          animate={{ x: 0 }}
-          exit={{ x: '100%' }}
-          transition={{ type: 'spring', damping: 25, stiffness: 250 }}
-          className="w-full max-w-md h-full bg-slate-900 border-l border-white/10 flex flex-col shadow-2xl text-white"
+          initial={{ opacity: 0, scale: 0.92, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.92, y: 20 }}
+          transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+          className="relative w-full max-w-2xl glass-panel rounded-3xl overflow-hidden shadow-2xl flex flex-col h-[560px]"
         >
           {/* Header */}
-          <div className="p-6 border-b border-white/10 flex items-center justify-between bg-slate-950/60">
+          <div className="p-5 border-b border-purple-500/20 flex items-center justify-between glass-panel">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-purple-600/20 border border-purple-500/30">
-                <ShieldCheck className="w-5 h-5 text-purple-400" />
-              </div>
-              <div>
-                <h3 className="font-extrabold text-base">Settings & Control</h3>
-                <p className="text-[11px] text-slate-400">Manage privacy, security & theme</p>
-              </div>
+              <Shield className="w-6 h-6 text-purple-400" />
+              <h3 className="font-extrabold text-lg">System Settings & Telemetry</h3>
             </div>
-            <button
+            <motion.button
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.9 }}
               onClick={onClose}
-              className="p-1.5 rounded-full hover:bg-slate-800 text-slate-400 hover:text-white transition-all"
+              className="p-1.5 rounded-full hover:bg-purple-500/20 text-slate-400 hover:text-white transition-all"
             >
               <X className="w-5 h-5" />
-            </button>
+            </motion.button>
           </div>
 
-          {/* Toast */}
-          {toast && (
-            <div className="mx-6 mt-4 p-3 rounded-xl bg-purple-600/20 border border-purple-500/40 text-purple-300 text-xs font-semibold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span>{toast}</span>
+          <div className="flex-1 flex overflow-hidden">
+            {/* Sidebar Navigation */}
+            <div className="w-48 border-r border-purple-500/20 p-3 space-y-1 text-xs font-bold glass-panel">
+              <motion.button
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.94 }}
+                onClick={() => setActiveSection('privacy')}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all ${
+                  activeSection === 'privacy'
+                    ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40 font-extrabold shadow-md'
+                    : 'text-slate-400 hover:bg-purple-500/10'
+                }`}
+              >
+                <Lock className="w-4 h-4" /> Privacy Controls
+              </motion.button>
+
+              <motion.button
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.94 }}
+                onClick={() => setActiveSection('session')}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all ${
+                  activeSection === 'session'
+                    ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40 font-extrabold shadow-md'
+                    : 'text-slate-400 hover:bg-purple-500/10'
+                }`}
+              >
+                <Key className="w-4 h-4" /> Active JWT Session
+              </motion.button>
+
+              <motion.button
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.94 }}
+                onClick={() => setActiveSection('status')}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all ${
+                  activeSection === 'status'
+                    ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40 font-extrabold shadow-md'
+                    : 'text-slate-400 hover:bg-purple-500/10'
+                }`}
+              >
+                <Activity className="w-4 h-4" /> Server & Status
+              </motion.button>
+
+              <motion.button
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.94 }}
+                onClick={() => setActiveSection('bug')}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all ${
+                  activeSection === 'bug'
+                    ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40 font-extrabold shadow-md'
+                    : 'text-slate-400 hover:bg-purple-500/10'
+                }`}
+              >
+                <Send className="w-4 h-4" /> Telemetry & Bug
+              </motion.button>
             </div>
-          )}
 
-          {/* Tab Navigation */}
-          <div className="flex bg-slate-950 border-b border-white/10 text-xs font-bold">
-            <button
-              onClick={() => setActiveTab('privacy')}
-              className={`flex-1 py-3 border-b-2 transition-all ${
-                activeTab === 'privacy'
-                  ? 'border-purple-500 text-purple-400 bg-purple-500/10'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Privacy & Status
-            </button>
-            <button
-              onClick={() => setActiveTab('security')}
-              className={`flex-1 py-3 border-b-2 transition-all ${
-                activeTab === 'security'
-                  ? 'border-purple-500 text-purple-400 bg-purple-500/10'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Security
-            </button>
-            <button
-              onClick={() => setActiveTab('help')}
-              className={`flex-1 py-3 border-b-2 transition-all ${
-                activeTab === 'help'
-                  ? 'border-purple-500 text-purple-400 bg-purple-500/10'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Help & Support
-            </button>
-          </div>
+            {/* Main Content Area */}
+            <div className="flex-1 p-6 overflow-y-auto space-y-6">
+              {activeSection === 'privacy' && (
+                <div className="space-y-4">
+                  <h4 className="font-extrabold text-sm text-purple-400 uppercase tracking-wider">
+                    Privacy Controls
+                  </h4>
 
-          {/* Tab Contents */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-6">
-            {activeTab === 'privacy' && (
-              <div className="space-y-6">
-                {/* Theme Mode Toggle */}
-                <div className="p-4 rounded-2xl bg-slate-950/60 border border-white/5 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    {theme === 'dark' ? <Moon className="w-5 h-5 text-purple-400" /> : <Sun className="w-5 h-5 text-amber-400" />}
+                  {/* Read Receipts */}
+                  <div className="flex items-center justify-between p-4 glass-card rounded-2xl">
                     <div>
-                      <h4 className="text-xs font-bold text-white">Appearance Theme</h4>
-                      <p className="text-[10px] text-slate-400">Switch between Light and Dark mode</p>
+                      <p className="font-extrabold text-xs">Read Receipts</p>
+                      <p className="text-[11px] text-slate-400 font-semibold">Allow friends to see when you view messages</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={readReceipts}
+                      onChange={(e) => setReadReceipts(e.target.checked)}
+                      className="w-4 h-4 accent-purple-500"
+                    />
+                  </div>
+
+                  {/* Geolocation Update Mode */}
+                  <div className="space-y-2 p-4 glass-card rounded-2xl">
+                    <p className="font-extrabold text-xs">Map Geolocation Sync Interval</p>
+                    <div className="grid grid-cols-3 gap-2 pt-1 text-xs">
+                      {['5min', '5sec', 'off'].map((mode) => (
+                        <motion.button
+                          key={mode}
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.92 }}
+                          onClick={() => handleUpdateLocationMode(mode)}
+                          className={`py-2 rounded-xl font-extrabold transition-all border ${
+                            locationMode === mode
+                              ? 'bg-purple-600/40 border-purple-500 text-white shadow-lg'
+                              : 'border-white/10 text-slate-400 hover:bg-purple-500/10'
+                          }`}
+                        >
+                          {mode === '5min' ? 'Every 5 Min' : mode === '5sec' ? 'Every 5 Sec' : 'Ghost / Off'}
+                        </motion.button>
+                      ))}
                     </div>
                   </div>
-                  <button
-                    onClick={toggleTheme}
-                    className="px-3 py-1.5 rounded-xl bg-purple-600/30 border border-purple-500/40 text-xs font-bold text-purple-300 hover:text-white"
-                  >
-                    {theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
-                  </button>
                 </div>
+              )}
 
-                {/* Read Receipts */}
-                <div className="p-4 rounded-2xl bg-slate-950/60 border border-white/5 flex items-center justify-between">
-                  <div>
-                    <h4 className="text-xs font-bold text-white">Read Receipts (Blue Ticks)</h4>
-                    <p className="text-[10px] text-slate-400">Show when you have read messages</p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={readReceipts}
-                    onChange={(e) => setReadReceipts(e.target.checked)}
-                    className="w-4 h-4 accent-purple-500"
-                  />
-                </div>
-
-                {/* Last Seen Visibility */}
-                <div className="p-4 rounded-2xl bg-slate-950/60 border border-white/5 space-y-2">
-                  <h4 className="text-xs font-bold text-white">Last Seen Visibility</h4>
-                  <div className="grid grid-cols-3 gap-2">
-                    {['Everyone', 'Friends', 'Nobody'].map((opt) => (
-                      <button
-                        key={opt}
-                        onClick={() => setLastSeenVisibility(opt)}
-                        className={`py-1.5 rounded-xl text-xs font-bold border transition-all ${
-                          lastSeenVisibility === opt
-                            ? 'bg-purple-600/30 border-purple-500 text-white'
-                            : 'bg-slate-900 border-white/5 text-slate-400'
-                        }`}
-                      >
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Live Location Refresh */}
-                <div className="p-4 rounded-2xl bg-slate-950/60 border border-white/5 space-y-2">
-                  <h4 className="text-xs font-bold text-white">Live Location Tracking Mode</h4>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { id: '5min', label: '5 min' },
-                      { id: '5sec', label: 'Fast 5 sec' },
-                      { id: 'off', label: 'Disabled' }
-                    ].map((m) => (
-                      <button
-                        key={m.id}
-                        onClick={() => setLocationMode(m.id)}
-                        className={`py-1.5 rounded-xl text-xs font-bold border transition-all ${
-                          locationMode === m.id
-                            ? 'bg-purple-600/30 border-purple-500 text-white'
-                            : 'bg-slate-900 border-white/5 text-slate-400'
-                        }`}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleSavePrivacy}
-                  className="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 font-bold text-xs shadow-lg shadow-purple-500/25 transition-all"
-                >
-                  Save Privacy Controls
-                </button>
-              </div>
-            )}
-
-            {activeTab === 'security' && (
-              <div className="space-y-4">
-                {/* Session Card */}
-                <div className="p-4 rounded-2xl bg-slate-950/60 border border-white/5 space-y-2">
-                  <h4 className="text-xs font-bold text-white flex items-center gap-2">
-                    <Key className="w-4 h-4 text-cyan-400" /> Active Session Token
+              {activeSection === 'session' && (
+                <div className="space-y-4">
+                  <h4 className="font-extrabold text-sm text-purple-400 uppercase tracking-wider">
+                    Active JWT Session Details
                   </h4>
-                  <p className="text-[10px] text-slate-400 break-all font-mono bg-slate-900 p-2 rounded-xl border border-white/5">
-                    {token ? `${token.substring(0, 45)}...` : 'No Token'}
-                  </p>
-                  <p className="text-[10px] text-emerald-400 font-semibold">Status: Authenticated (JWT 7d)</p>
-                </div>
-
-                {/* Email / Phone */}
-                <div className="space-y-3 p-4 rounded-2xl bg-slate-950/60 border border-white/5">
-                  <h4 className="text-xs font-bold text-white">Contact Verification</h4>
-                  <div className="space-y-2">
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Email Address"
-                      className="w-full bg-slate-900 border border-white/10 rounded-xl p-2.5 text-xs text-white"
-                    />
-                    <input
-                      type="text"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="Phone Number"
-                      className="w-full bg-slate-900 border border-white/10 rounded-xl p-2.5 text-xs text-white"
-                    />
+                  <div className="p-4 glass-card rounded-2xl space-y-2 text-xs font-semibold">
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Authenticated User:</span>
+                      <span className="font-extrabold text-white">{user?.username}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Account Role:</span>
+                      <span className="font-extrabold text-emerald-400 capitalize">{user?.role || 'User'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Token Issuer:</span>
+                      <span className="font-mono text-purple-300">Social Fusion Auth Engine</span>
+                    </div>
+                    <div className="pt-2 border-t border-white/5 text-[10px] font-mono text-slate-500 break-all">
+                      JWT Signature: {token ? token.substring(0, 40) + '...' : 'None'}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {activeTab === 'help' && (
-              <form onSubmit={handleBugSubmit} className="space-y-4">
-                <div className="p-4 rounded-2xl bg-purple-600/10 border border-purple-500/30 text-xs">
-                  <h4 className="font-bold text-purple-300 mb-1">Developer Portal & Bug Reporter</h4>
-                  <p className="text-slate-400 text-[11px]">
-                    Submitting this form dispatches telemetry directly to the backend AuditLog supervision system.
-                  </p>
+              {activeSection === 'status' && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-extrabold text-sm text-purple-400 uppercase tracking-wider">
+                      Server & Cloud Infrastructure Status
+                    </h4>
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={fetchSystemStatus}
+                      className="text-[10px] text-purple-400 hover:text-purple-300 font-extrabold"
+                    >
+                      Refresh
+                    </motion.button>
+                  </div>
+
+                  {loadingStatus ? (
+                    <p className="text-xs text-slate-400 py-6 text-center font-bold">Checking telemetry metrics...</p>
+                  ) : systemStatus ? (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="p-4 glass-card rounded-2xl flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <Server className="w-5 h-5 text-cyan-400" />
+                          <div>
+                            <p className="text-xs font-extrabold text-white">Express Backend</p>
+                            <p className="text-[10px] text-slate-400 font-semibold">{systemStatus.server}</p>
+                          </div>
+                        </div>
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      </div>
+
+                      <div className="p-4 glass-card rounded-2xl flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <Database className="w-5 h-5 text-emerald-400" />
+                          <div>
+                            <p className="text-xs font-extrabold text-white">MongoDB Atlas</p>
+                            <p className="text-[10px] text-slate-400 font-semibold">{systemStatus.mongoStatus}</p>
+                          </div>
+                        </div>
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      </div>
+
+                      <div className="p-4 glass-card rounded-2xl flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <Cloud className="w-5 h-5 text-purple-400" />
+                          <div>
+                            <p className="text-xs font-extrabold text-white">Cloudflare R2</p>
+                            <p className="text-[10px] text-slate-400 font-semibold">{systemStatus.r2Status}</p>
+                          </div>
+                        </div>
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      </div>
+
+                      <div className="p-4 glass-card rounded-2xl flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <Zap className="w-5 h-5 text-amber-400" />
+                          <div>
+                            <p className="text-xs font-extrabold text-white">Socket Ping Latency</p>
+                            <p className="text-[10px] text-amber-400 font-extrabold">{systemStatus.ping}</p>
+                          </div>
+                        </div>
+                        <span className="text-[10px] text-slate-400 font-mono">{systemStatus.uptime}</span>
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
+              )}
 
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-300">Category</label>
-                  <select
-                    value={bugCategory}
-                    onChange={(e) => setBugCategory(e.target.value)}
-                    className="w-full bg-slate-950 border border-white/10 rounded-xl p-2.5 text-xs text-white"
+              {activeSection === 'bug' && (
+                <form onSubmit={handleSubmitBug} className="space-y-4">
+                  <h4 className="font-extrabold text-sm text-purple-400 uppercase tracking-wider">
+                    Report Bug or Telemetry Issue
+                  </h4>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-extrabold text-slate-300">Issue Category</label>
+                    <select
+                      value={bugCategory}
+                      onChange={(e) => setBugCategory(e.target.value)}
+                      className="w-full border border-purple-500/20 rounded-xl py-2 px-3 text-xs font-semibold focus:outline-none focus:border-purple-500"
+                    >
+                      <option value="UI Bug">UI & Visual Bug</option>
+                      <option value="Chat Error">Chat & Ephemeral Snap Issue</option>
+                      <option value="Map Error">Live Map / Geolocation Bug</option>
+                      <option value="WebRTC Error">WebRTC Call Audio/Video Error</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-extrabold text-slate-300">Detailed Description</label>
+                    <textarea
+                      rows={4}
+                      value={bugDescription}
+                      onChange={(e) => setBugDescription(e.target.value)}
+                      placeholder="Describe what went wrong..."
+                      className="w-full border border-purple-500/20 rounded-xl p-3 text-xs font-semibold placeholder-slate-500 focus:outline-none focus:border-purple-500 resize-none"
+                    />
+                  </div>
+
+                  <motion.button
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.94 }}
+                    transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+                    type="submit"
+                    disabled={submittingBug}
+                    className="w-full py-2.5 bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-purple-500/25 disabled:opacity-50"
                   >
-                    <option value="UI/UX">UI/UX Animation</option>
-                    <option value="Socket.io">Socket.io Connection</option>
-                    <option value="Cloudflare R2">Cloudflare R2 Media</option>
-                    <option value="Auth/OTP">Auth & OTP</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-300">Issue Title</label>
-                  <input
-                    type="text"
-                    value={bugTitle}
-                    onChange={(e) => setBugTitle(e.target.value)}
-                    placeholder="Short summary..."
-                    className="w-full bg-slate-950 border border-white/10 rounded-xl p-2.5 text-xs text-white"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-300">Description</label>
-                  <textarea
-                    rows={3}
-                    value={bugDesc}
-                    onChange={(e) => setBugDesc(e.target.value)}
-                    placeholder="Provide details about the issue..."
-                    className="w-full bg-slate-950 border border-white/10 rounded-xl p-2.5 text-xs text-white resize-none"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={bugLoading}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-xs shadow-lg flex items-center justify-center gap-2"
-                >
-                  <Send className="w-3.5 h-3.5" /> Submit Bug Telemetry
-                </button>
-              </form>
-            )}
+                    {submittingBug ? 'Submitting...' : 'Submit Issue to Telemetry'}
+                  </motion.button>
+                </form>
+              )}
+            </div>
           </div>
         </motion.div>
       </div>

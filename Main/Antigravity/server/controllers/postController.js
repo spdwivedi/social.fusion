@@ -15,10 +15,31 @@ const getPosts = async (req, res) => {
   }
 };
 
+const getReels = async (req, res) => {
+  try {
+    const reels = await Post.find({
+      $or: [
+        { isReel: true },
+        { embedUrl: { $ne: '' } },
+        { mediaUrls: { $exists: true, $not: { $size: 0 } } }
+      ]
+    })
+      .populate('authorId', 'username fullName avatarUrl role')
+      .populate('comments.userId', 'username avatarUrl')
+      .sort({ createdAt: -1 })
+      .limit(50);
+
+    res.json(reels);
+  } catch (error) {
+    console.error('Get Reels Error:', error);
+    res.status(500).json({ message: 'Failed to fetch reels' });
+  }
+};
+
 const createPost = async (req, res) => {
   try {
     const authorId = req.user.id;
-    const { content, mediaUrl } = req.body;
+    const { content, mediaUrl, embedUrl, isReel } = req.body;
 
     let mediaUrls = [];
     if (req.file) {
@@ -28,14 +49,16 @@ const createPost = async (req, res) => {
       mediaUrls.push(mediaUrl);
     }
 
-    if (!content && mediaUrls.length === 0) {
-      return res.status(400).json({ message: 'Post content or media is required' });
+    if (!content && mediaUrls.length === 0 && !embedUrl) {
+      return res.status(400).json({ message: 'Post content, media, or embed URL is required' });
     }
 
     const newPost = await Post.create({
       authorId,
-      content: content || '',
+      content: content || 'Shared a video clip 🔥',
       mediaUrls,
+      embedUrl: embedUrl || '',
+      isReel: isReel === 'true' || isReel === true,
       likes: [],
       comments: []
     });
@@ -110,6 +133,7 @@ const addComment = async (req, res) => {
 
 module.exports = {
   getPosts,
+  getReels,
   createPost,
   toggleLike,
   addComment

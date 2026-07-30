@@ -146,8 +146,10 @@ export default function Auth({ onAuthSuccess }) {
 
       {/* Card */}
       <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.95 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
+        initial={{ opacity: 0, scale: 0.92, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.92, y: 20 }}
+        transition={{ type: 'spring', stiffness: 500, damping: 25 }}
         className="relative z-10 w-full max-w-md bg-slate-900/60 backdrop-blur-2xl border border-white/10 p-8 rounded-3xl shadow-2xl"
       >
         {/* Header */}
@@ -158,41 +160,47 @@ export default function Auth({ onAuthSuccess }) {
           <h1 className="text-3xl font-extrabold bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
             Social Fusion
           </h1>
-          <p className="text-slate-400 text-xs mt-1">
+          <p className="text-slate-400 text-xs mt-1 font-semibold">
             Camera uploads, OTP auth & live presence
           </p>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex bg-slate-950/60 p-1.5 rounded-2xl border border-white/5 mb-6 text-xs font-semibold relative">
-          <button
+        <div className="flex bg-slate-950/60 p-1.5 rounded-2xl border border-white/5 mb-6 text-xs font-bold relative">
+          <motion.button
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.94 }}
             type="button"
             onClick={() => { setMode('login'); setOtpSent(false); setToast(null); }}
-            className={`flex-1 py-2 rounded-xl transition-colors relative z-10 ${mode === 'login' ? 'text-white font-bold' : 'text-slate-400'}`}
+            className={`flex-1 py-2 rounded-xl transition-colors relative z-10 ${mode === 'login' ? 'text-white font-extrabold bg-purple-600/40' : 'text-slate-400'}`}
           >
             Sign In
-          </button>
-          <button
+          </motion.button>
+          <motion.button
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.94 }}
             type="button"
             onClick={() => { setMode('register'); setOtpSent(false); setToast(null); }}
-            className={`flex-1 py-2 rounded-xl transition-colors relative z-10 ${mode === 'register' ? 'text-white font-bold' : 'text-slate-400'}`}
+            className={`flex-1 py-2 rounded-xl transition-colors relative z-10 ${mode === 'register' ? 'text-white font-extrabold bg-purple-600/40' : 'text-slate-400'}`}
           >
             Register
-          </button>
-          <button
+          </motion.button>
+          <motion.button
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.94 }}
             type="button"
             onClick={() => { setMode('otp_login'); setOtpSent(false); setToast(null); }}
-            className={`flex-1 py-2 rounded-xl transition-colors relative z-10 ${mode === 'otp_login' ? 'text-white font-bold' : 'text-slate-400'}`}
+            className={`flex-1 py-2 rounded-xl transition-colors relative z-10 ${mode === 'otp_login' ? 'text-white font-extrabold bg-purple-600/40' : 'text-slate-400'}`}
           >
             OTP Login
-          </button>
+          </motion.button>
         </div>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === 'register' && (
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-300 ml-1">Username</label>
+              <label className="text-xs font-bold text-slate-300 ml-1">Username</label>
               <div className="relative">
                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
@@ -201,7 +209,7 @@ export default function Auth({ onAuthSuccess }) {
                   value={formData.username}
                   onChange={handleChange}
                   placeholder="johndoe"
-                  className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                  className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
                 />
               </div>
             </div>
@@ -209,7 +217,7 @@ export default function Auth({ onAuthSuccess }) {
 
           {mode === 'register' && (
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-300 ml-1">Email Address</label>
+              <label className="text-xs font-bold text-slate-300 ml-1">Email Address</label>
               <div className="relative">
                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
@@ -218,7 +226,7 @@ export default function Auth({ onAuthSuccess }) {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="user@example.com"
-                  className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                  className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
                 />
               </div>
             </div>
@@ -226,7 +234,7 @@ export default function Auth({ onAuthSuccess }) {
 
           {mode === 'login' && (
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-300 ml-1">Email or Username</label>
+              <label className="text-xs font-bold text-slate-300 ml-1">Email or Username</label>
               <div className="relative">
                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
@@ -235,7 +243,7 @@ export default function Auth({ onAuthSuccess }) {
                   value={formData.identifier}
                   onChange={handleChange}
                   placeholder="email or username"
-                  className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                  className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
                 />
               </div>
             </div>
@@ -244,12 +252,12 @@ export default function Auth({ onAuthSuccess }) {
           {(mode === 'login' || mode === 'register') && (
             <div className="space-y-1">
               <div className="flex justify-between items-center ml-1">
-                <label className="text-xs font-semibold text-slate-300">Password</label>
+                <label className="text-xs font-bold text-slate-300">Password</label>
                 {mode === 'login' && (
                   <button
                     type="button"
                     onClick={() => { setMode('forgot_password'); setOtpSent(false); }}
-                    className="text-[11px] text-cyan-400 hover:underline"
+                    className="text-[11px] text-cyan-400 hover:underline font-bold"
                   >
                     Forgot?
                   </button>
@@ -263,7 +271,7 @@ export default function Auth({ onAuthSuccess }) {
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="••••••••"
-                  className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                  className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
                 />
               </div>
             </div>
@@ -272,7 +280,7 @@ export default function Auth({ onAuthSuccess }) {
           {(mode === 'otp_login' || mode === 'forgot_password') && (
             <div className="space-y-3">
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-300 ml-1">Email / Phone / Username</label>
+                <label className="text-xs font-bold text-slate-300 ml-1">Email / Phone / Username</label>
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     <Smartphone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -282,22 +290,24 @@ export default function Auth({ onAuthSuccess }) {
                       value={formData.target}
                       onChange={handleChange}
                       placeholder="user@example.com"
-                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
                     />
                   </div>
-                  <button
+                  <motion.button
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.92 }}
                     type="button"
                     onClick={handleSendOTP}
                     disabled={loading}
-                    className="px-3.5 py-2.5 rounded-xl bg-purple-600/30 border border-purple-500/40 text-purple-300 hover:text-white text-xs font-bold transition-all whitespace-nowrap"
+                    className="px-3.5 py-2.5 rounded-xl bg-purple-600/30 border border-purple-500/40 text-purple-300 hover:text-white text-xs font-extrabold transition-all whitespace-nowrap"
                   >
                     {otpSent ? 'Resend' : 'Send Code'}
-                  </button>
+                  </motion.button>
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-300 ml-1">6-Digit Passcode (OTP)</label>
+                <label className="text-xs font-bold text-slate-300 ml-1">6-Digit Passcode (OTP)</label>
                 <div className="relative">
                   <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <input
@@ -307,14 +317,14 @@ export default function Auth({ onAuthSuccess }) {
                     onChange={handleChange}
                     placeholder="123456"
                     maxLength={6}
-                    className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none tracking-widest font-mono"
+                    className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none tracking-widest font-mono font-bold"
                   />
                 </div>
               </div>
 
               {mode === 'forgot_password' && (
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-300 ml-1">New Password</label>
+                  <label className="text-xs font-bold text-slate-300 ml-1">New Password</label>
                   <div className="relative">
                     <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <input
@@ -323,7 +333,7 @@ export default function Auth({ onAuthSuccess }) {
                       value={formData.newPassword}
                       onChange={handleChange}
                       placeholder="••••••••"
-                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
                     />
                   </div>
                 </div>
@@ -332,11 +342,12 @@ export default function Auth({ onAuthSuccess }) {
           )}
 
           <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.94 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 25 }}
             type="submit"
             disabled={loading}
-            className="w-full mt-6 py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-cyan-500 text-white font-semibold text-sm shadow-lg shadow-purple-500/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full mt-6 py-3 px-4 rounded-xl bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-sm shadow-lg shadow-purple-500/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? (
               <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

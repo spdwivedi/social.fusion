@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, UserCheck, UserX, ShieldOff, Users, Clock, Trash2, Ban } from 'lucide-react';
+import { X, UserCheck, UserX, ShieldOff, Users, Clock, Trash2, Ban, UserMinus } from 'lucide-react';
 import axios from 'axios';
 import { useToast } from '../context/ToastContext';
 
 const API_URL = 'http://localhost:5000/api';
 
-export default function FriendsModal({ isOpen, onClose, token }) {
+export default function FriendsModal({ isOpen, onClose, token, onSelectUser }) {
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState('requests');
   const [requests, setRequests] = useState([]);
@@ -74,6 +74,20 @@ export default function FriendsModal({ isOpen, onClose, token }) {
     }
   };
 
+  const handleRemoveFriend = async (friendId) => {
+    try {
+      const res = await axios.post(
+        `${API_URL}/users/remove-friend`,
+        { friendId },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      showToast(res.data.message);
+      setFriends((prev) => prev.filter((f) => f._id !== friendId));
+    } catch (err) {
+      showToast('Failed to remove friend', 'error');
+    }
+  };
+
   const handleBlock = async (targetId) => {
     try {
       const res = await axios.post(
@@ -109,28 +123,33 @@ export default function FriendsModal({ isOpen, onClose, token }) {
     <AnimatePresence>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
         <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          className="relative w-full max-w-lg bg-slate-900 border border-white/10 rounded-3xl overflow-hidden shadow-2xl text-white flex flex-col h-[520px]"
+          initial={{ opacity: 0, scale: 0.92, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.92, y: 20 }}
+          transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+          className="relative w-full max-w-lg glass-panel rounded-3xl overflow-hidden shadow-2xl flex flex-col h-[520px]"
         >
           {/* Header */}
-          <div className="p-5 border-b border-white/10 flex items-center justify-between bg-slate-950/60">
+          <div className="p-5 border-b border-purple-500/20 flex items-center justify-between glass-panel">
             <div className="flex items-center gap-2.5">
               <Users className="w-5 h-5 text-purple-400" />
               <h3 className="font-extrabold text-base">Friend & Request Center</h3>
             </div>
-            <button
+            <motion.button
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.9 }}
               onClick={onClose}
-              className="p-1.5 rounded-full hover:bg-slate-800 text-slate-400 hover:text-white transition-all"
+              className="p-1.5 rounded-full hover:bg-purple-500/20 text-slate-400 hover:text-white transition-all"
             >
               <X className="w-5 h-5" />
-            </button>
+            </motion.button>
           </div>
 
           {/* Tabs */}
-          <div className="flex bg-slate-950 border-b border-white/10 text-xs font-bold">
-            <button
+          <div className="flex glass-panel border-b border-purple-500/20 text-xs font-extrabold">
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.96 }}
               onClick={() => setActiveTab('requests')}
               className={`flex-1 py-3 transition-all border-b-2 ${
                 activeTab === 'requests'
@@ -139,8 +158,10 @@ export default function FriendsModal({ isOpen, onClose, token }) {
               }`}
             >
               Pending Requests ({requests.length})
-            </button>
-            <button
+            </motion.button>
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.96 }}
               onClick={() => setActiveTab('friends')}
               className={`flex-1 py-3 transition-all border-b-2 ${
                 activeTab === 'friends'
@@ -149,8 +170,10 @@ export default function FriendsModal({ isOpen, onClose, token }) {
               }`}
             >
               My Friends ({friends.length})
-            </button>
-            <button
+            </motion.button>
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.96 }}
               onClick={() => setActiveTab('blocked')}
               className={`flex-1 py-3 transition-all border-b-2 ${
                 activeTab === 'blocked'
@@ -159,114 +182,142 @@ export default function FriendsModal({ isOpen, onClose, token }) {
               }`}
             >
               Blocked ({blocked.length})
-            </button>
+            </motion.button>
           </div>
 
           {/* Body List */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
             {loading ? (
-              <p className="text-center text-xs text-slate-400 py-8">Loading...</p>
+              <p className="text-center text-xs text-slate-400 py-8 font-bold">Loading...</p>
             ) : activeTab === 'requests' ? (
               requests.length === 0 ? (
-                <div className="text-center py-12 text-slate-500 text-xs">
-                  <Clock className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                <div className="text-center py-12 text-slate-500 text-xs font-bold">
+                  <Clock className="w-8 h-8 mx-auto mb-2 opacity-50 text-purple-400" />
                   <p>No pending friend requests</p>
                 </div>
               ) : (
                 requests.map((r) => (
                   <div
                     key={r.sender._id}
-                    className="p-3 bg-slate-950/60 border border-white/5 rounded-2xl flex items-center justify-between"
+                    className="p-3 glass-card rounded-2xl flex items-center justify-between"
                   >
-                    <div className="flex items-center gap-3">
+                    <div
+                      onClick={() => onSelectUser && onSelectUser(r.sender._id)}
+                      className="flex items-center gap-3 cursor-pointer group"
+                    >
                       <img
                         src={r.sender.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'}
                         alt={r.sender.username}
-                        className="w-10 h-10 rounded-full object-cover border border-white/10"
+                        className="w-10 h-10 rounded-full object-cover border border-purple-500/40 group-hover:border-purple-600 transition-all"
                       />
                       <div>
-                        <p className="font-bold text-xs text-white">{r.sender.username}</p>
-                        <p className="text-[10px] text-slate-400">{r.sender.fullName || r.sender.email}</p>
+                        <p className="font-extrabold text-xs group-hover:text-purple-400 transition-all">{r.sender.username}</p>
+                        <p className="text-[10px] text-slate-400 font-semibold">{r.sender.fullName || r.sender.email}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <button
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.92 }}
                         onClick={() => handleAccept(r.sender._id)}
-                        className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500 hover:text-white transition-all text-xs font-bold flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500 hover:text-white transition-all text-xs font-extrabold flex items-center gap-1"
                       >
                         <UserCheck className="w-4 h-4" /> Accept
-                      </button>
-                      <button
+                      </motion.button>
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.92 }}
                         onClick={() => handleDecline(r.sender._id)}
-                        className="p-2 rounded-xl bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white transition-all text-xs font-bold flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white transition-all text-xs font-extrabold flex items-center gap-1"
                       >
                         <UserX className="w-4 h-4" /> Decline
-                      </button>
+                      </motion.button>
                     </div>
                   </div>
                 ))
               )
             ) : activeTab === 'friends' ? (
               friends.length === 0 ? (
-                <div className="text-center py-12 text-slate-500 text-xs">
-                  <Users className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                <div className="text-center py-12 text-slate-500 text-xs font-bold">
+                  <Users className="w-8 h-8 mx-auto mb-2 opacity-50 text-purple-400" />
                   <p>You haven't added any friends yet. Use Global Search to add users!</p>
                 </div>
               ) : (
                 friends.map((f) => (
                   <div
                     key={f._id}
-                    className="p-3 bg-slate-950/60 border border-white/5 rounded-2xl flex items-center justify-between"
+                    className="p-3 glass-card rounded-2xl flex items-center justify-between"
                   >
-                    <div className="flex items-center gap-3">
+                    <div
+                      onClick={() => onSelectUser && onSelectUser(f._id)}
+                      className="flex items-center gap-3 cursor-pointer group"
+                    >
                       <img
                         src={f.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'}
                         alt={f.username}
-                        className="w-10 h-10 rounded-full object-cover border border-white/10"
+                        className="w-10 h-10 rounded-full object-cover border border-purple-500/40 group-hover:border-purple-600 transition-all"
                       />
                       <div>
-                        <p className="font-bold text-xs text-white">{f.username}</p>
-                        <p className="text-[10px] text-emerald-400 font-semibold">{f.status === 'online' ? 'Online' : 'Offline'}</p>
+                        <p className="font-extrabold text-xs group-hover:text-purple-400 transition-all">{f.username}</p>
+                        <p className="text-[10px] text-emerald-500 font-extrabold">{f.status === 'online' ? 'Online' : 'Offline'}</p>
                       </div>
                     </div>
-                    <button
-                      onClick={() => handleBlock(f._id)}
-                      className="p-2 rounded-xl bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white transition-all text-xs font-semibold flex items-center gap-1"
-                    >
-                      <Ban className="w-3.5 h-3.5" /> Block
-                    </button>
+
+                    <div className="flex items-center gap-1.5">
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.92 }}
+                        onClick={() => handleRemoveFriend(f._id)}
+                        className="px-2.5 py-1.5 rounded-xl bg-purple-500/10 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 text-xs font-bold transition-all flex items-center gap-1"
+                        title="Remove Friend"
+                      >
+                        <UserMinus className="w-3.5 h-3.5" /> Remove
+                      </motion.button>
+
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.92 }}
+                        onClick={() => handleBlock(f._id)}
+                        className="p-1.5 rounded-xl bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white transition-all text-xs font-bold"
+                        title="Block User"
+                      >
+                        <Ban className="w-3.5 h-3.5" />
+                      </motion.button>
+                    </div>
                   </div>
                 ))
               )
             ) : (
               blocked.length === 0 ? (
-                <div className="text-center py-12 text-slate-500 text-xs">
-                  <ShieldOff className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                <div className="text-center py-12 text-slate-500 text-xs font-bold">
+                  <ShieldOff className="w-8 h-8 mx-auto mb-2 opacity-50 text-rose-400" />
                   <p>No blocked users</p>
                 </div>
               ) : (
                 blocked.map((b) => (
                   <div
                     key={b._id}
-                    className="p-3 bg-slate-950/60 border border-white/5 rounded-2xl flex items-center justify-between"
+                    className="p-3 glass-card rounded-2xl flex items-center justify-between"
                   >
                     <div className="flex items-center gap-3">
                       <img
                         src={b.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'}
                         alt={b.username}
-                        className="w-10 h-10 rounded-full object-cover border border-white/10"
+                        className="w-10 h-10 rounded-full object-cover border border-purple-500/40"
                       />
                       <div>
-                        <p className="font-bold text-xs text-white">{b.username}</p>
-                        <p className="text-[10px] text-slate-400">{b.email}</p>
+                        <p className="font-extrabold text-xs">{b.username}</p>
+                        <p className="text-[10px] text-slate-400 font-semibold">{b.email}</p>
                       </div>
                     </div>
-                    <button
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.92 }}
                       onClick={() => handleUnblock(b._id)}
-                      className="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold transition-all"
+                      className="px-3 py-1.5 rounded-xl bg-purple-500/20 text-purple-300 hover:bg-purple-600 hover:text-white text-xs font-extrabold transition-all"
                     >
                       Unblock
-                    </button>
+                    </motion.button>
                   </div>
                 ))
               )
