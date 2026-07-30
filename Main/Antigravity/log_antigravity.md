@@ -266,3 +266,12 @@
 - **Database Collections Affected:** None
 - **Status / Verification:** Success
 ---
+### [TIMESTAMP: 2026-07-31 03:52:13] - Step 19
+- **User Prompt:** "Fixing the Linux ARM64 build failure (MODULE_NOT_FOUND: ./rolldown-binding.linux-arm64-gnu.node) in the client frontend."
+- **Agent Action Taken:** Updated `client/package.json` optionalDependencies to use `"*" ` wildcards for `@rolldown/binding-linux-arm64-gnu` and `@rolldown/binding-linux-x64-gnu`. Ran `npm install` inside `./client` and verified local production build (`npm run build`) succeeded cleanly with zero errors.
+- **Files Created/Modified:**
+  - `client/package.json` (Modified)
+  - `client/package-lock.json` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---
