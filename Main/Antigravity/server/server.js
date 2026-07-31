@@ -9,6 +9,7 @@ const User = require('./models/User');
 const AuditLog = require('./models/AuditLog');
 const authRoutes = require('./routes/authRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const creatorRoutes = require('./routes/creatorRoutes');
 const supportRoutes = require('./routes/supportRoutes');
 const userRoutes = require('./routes/userRoutes');
 const publicRoutes = require('./routes/publicRoutes');
@@ -32,6 +33,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/creator', creatorRoutes);
 app.use('/api/system', adminRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/users', userRoutes);
@@ -46,6 +48,15 @@ app.get('/', (req, res) => {
 
 // Map of userId -> socketId
 const userSocketMap = new Map();
+
+// Export function to fetch active sockets for creator dashboard
+app.get('/api/creator/live-sockets', (req, res) => {
+  const activeList = [];
+  userSocketMap.forEach((socketId, userId) => {
+    activeList.push({ userId, socketId, connectedAt: new Date() });
+  });
+  res.json(activeList);
+});
 
 // Socket.io connection, presence, WebRTC Signaling & Typing Indicators
 io.on('connection', async (socket) => {

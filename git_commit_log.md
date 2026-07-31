@@ -10,3 +10,149 @@ Date:   Tue Jul 28 02:46:37 2026 +0530
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 ---
+
+### [2026-07-28 12:35:14] Commit on branch: **experiment/antigravity**
+commit 10a028e3f9c02cf233bc923291b3050ded761054
+Author: spdwivedi <suryaprakashsep2001@gmail.com>
+Date:   Tue Jul 28 12:35:14 2026 +0530
+
+    feat(antigravity): complete working real-time chat, online status, R2 storage, and websocket engine
+
+ Main/Antigravity/client/.gitignore                 |   24 +
+ Main/Antigravity/client/.oxlintrc.json             |    8 +
+ Main/Antigravity/client/README.md                  |   16 +
+ Main/Antigravity/client/index.html                 |   13 +
+ Main/Antigravity/client/package-lock.json          | 2679 +++++++++++++++++++
+ Main/Antigravity/client/package.json               |   33 +
+ Main/Antigravity/client/postcss.config.js          |    6 +
+ Main/Antigravity/client/public/favicon.svg         |    1 +
+ Main/Antigravity/client/public/icons.svg           |   24 +
+ Main/Antigravity/client/src/App.css                |  184 ++
+ Main/Antigravity/client/src/App.jsx                |  438 ++++
+ Main/Antigravity/client/src/assets/hero.png        |  Bin 0 -> 13057 bytes
+ Main/Antigravity/client/src/assets/react.svg       |    1 +
+ Main/Antigravity/client/src/assets/vite.svg        |    1 +
+ Main/Antigravity/client/src/components/Auth.jsx    |  365 +++
+ .../client/src/components/CameraModal.jsx          |  294 +++
+ .../client/src/components/ChatModule.jsx           |  482 ++++
+ .../client/src/components/FeedModule.jsx           |  351 +++
+ .../client/src/components/FriendsModal.jsx         |  279 ++
+ .../client/src/components/MapModule.jsx            |  178 ++
+ .../client/src/components/ProfileModal.jsx         |  213 ++
+ .../client/src/components/SettingsModal.jsx        |  351 +++
+ .../client/src/components/SnapModule.jsx           |  251 ++
+ .../client/src/context/ThemeContext.jsx            |   31 +
+ .../client/src/context/ToastContext.jsx            |   69 +
+ Main/Antigravity/client/src/index.css              |   93 +
+ Main/Antigravity/client/src/main.jsx               |   17 +
+ Main/Antigravity/client/tailwind.config.js         |   11 +
+ Main/Antigravity/client/vite.config.js             |   13 +
+ Main/Antigravity/log_antigravity.md                |  148 ++
+ Main/Antigravity/server/config/r2Storage.js        |   73 +
+ .../server/controllers/authController.js           |  330 +++
+ .../server/controllers/messageController.js        |   95 +
+ .../server/controllers/postController.js           |  116 +
+ .../server/controllers/snapController.js           |  107 +
+ .../server/controllers/userController.js           |  287 ++
+ Main/Antigravity/server/middleware/auth.js         |   19 +
+ Main/Antigravity/server/middleware/upload.js       |   11 +
+ Main/Antigravity/server/models/AuditLog.js         |   15 +
+ Main/Antigravity/server/models/Message.js          |   12 +
+ Main/Antigravity/server/models/Post.js             |   18 +
+ Main/Antigravity/server/models/Snap.js             |   11 +
+ Main/Antigravity/server/models/User.js             |   52 +
+ Main/Antigravity/server/package-lock.json          | 2774 ++++++++++++++++++++
+ Main/Antigravity/server/package.json               |   28 +
+ Main/Antigravity/server/routes/adminRoutes.js      |   31 +
+ Main/Antigravity/server/routes/authRoutes.js       |   23 +
+ Main/Antigravity/server/routes/messageRoutes.js    |   10 +
+ Main/Antigravity/server/routes/postRoutes.js       |   12 +
+ Main/Antigravity/server/routes/publicRoutes.js     |   38 +
+ Main/Antigravity/server/routes/snapRoutes.js       |   11 +
+ Main/Antigravity/server/routes/supportRoutes.js    |   27 +
+ Main/Antigravity/server/routes/userRoutes.js       |   28 +
+ Main/Antigravity/server/scripts/test_pipeline.js   |  192 ++
+ Main/Antigravity/server/server.js                  |   89 +
+ Main/Antigravity/server/utils/mailer.js            |   41 +
+ git_commit_log.md                                  |   12 +
+ 57 files changed, 11036 insertions(+)
+
+---
+
+### [2026-07-30 19:15:25] Commit on branch: **experiment/antigravity**
+commit bfa3d17a0b4dd98251acbc5bdb0eb362a43b48c7
+Author: spdwivedi <suryaprakashsep2001@gmail.com>
+Date:   Thu Jul 30 19:15:24 2026 +0530
+
+    feat(antigravity): finalize liquid glassmorphism UI, Outfit variable typography, and snappy spring physics
+
+ Main/Antigravity/client/src/App.jsx                | 330 ++++++++++---
+ Main/Antigravity/client/src/components/Auth.jsx    |  79 +--
+ .../client/src/components/CallModal.jsx            | 315 ++++++++++++
+ .../client/src/components/CameraModal.jsx          | 280 +++++++----
+ .../client/src/components/ChatModule.jsx           | 322 ++++++++----
+ .../client/src/components/FeedModule.jsx           | 175 ++++---
+ .../client/src/components/FriendsModal.jsx         | 157 ++++--
+ .../client/src/components/MapModule.jsx            |  51 +-
+ .../client/src/components/NotificationCenter.jsx   | 178 +++++++
+ .../client/src/components/ProfileModal.jsx         |  67 +--
+ .../client/src/components/ReelsModule.jsx          | 492 ++++++++++++++++++
+ .../client/src/components/SettingsModal.jsx        | 549 +++++++++++----------
+ .../client/src/components/UserProfileModal.jsx     | 295 +++++++++++
+ Main/Antigravity/client/src/index.css              | 268 ++++++++--
+ .../Antigravity/client/src/utils/formatLastSeen.js |  32 ++
+ Main/Antigravity/log_antigravity.md                | 110 +++++
+ .../server/controllers/postController.js           |  32 +-
+ .../server/controllers/userController.js           | 132 ++++-
+ Main/Antigravity/server/models/Post.js             |   2 +
+ Main/Antigravity/server/models/User.js             |   3 +
+ Main/Antigravity/server/routes/adminRoutes.js      |  22 +
+ Main/Antigravity/server/routes/postRoutes.js       |   3 +-
+ Main/Antigravity/server/routes/userRoutes.js       |   6 +
+ Main/Antigravity/server/server.js                  |  62 ++-
+ 24 files changed, 3179 insertions(+), 783 deletions(-)
+
+---
+
+### [2026-07-31 03:26:29] Commit on branch: **experiment/antigravity**
+commit b9e4de42ae1164dfcced7a7cb0a82235f8911f54
+Author: spdwivedi <suryaprakashsep2001@gmail.com>
+Date:   Fri Jul 31 03:26:29 2026 +0530
+
+    fix(client): add nixpacks config and cross-platform linux native bindings for deployment
+
+ Main/Antigravity/client/.nixpacks.toml    | 11 +++++
+ Main/Antigravity/client/package-lock.json | 80 ++++++++++++++++++++++++++-----
+ Main/Antigravity/client/package.json      |  5 ++
+ Main/Antigravity/log_antigravity.md       | 10 ++++
+ 4 files changed, 94 insertions(+), 12 deletions(-)
+
+---
+
+### [2026-07-31 03:53:44] Commit on branch: **experiment/antigravity**
+commit 7a2d8e839653ddf0b2f0230647295b66f770d94a
+Author: spdwivedi <suryaprakashsep2001@gmail.com>
+Date:   Fri Jul 31 03:53:44 2026 +0530
+
+    fix(client): add @rolldown/binding-linux-arm64-gnu optional dependency for Linux ARM64 deployment
+
+ Main/Antigravity/client/package-lock.json | 24 ++----------------------
+ Main/Antigravity/client/package.json      |  5 ++---
+ Main/Antigravity/log_antigravity.md       |  9 +++++++++
+ 3 files changed, 13 insertions(+), 25 deletions(-)
+
+---
+
+### [2026-07-31 04:07:41] Commit on branch: **experiment/antigravity**
+commit dd6e272469ee38eef0f38bcbf6386fe1a3282a86
+Author: spdwivedi <suryaprakashsep2001@gmail.com>
+Date:   Fri Jul 31 04:07:41 2026 +0530
+
+    feat(client): add Dockerfile and Nginx config for robust Coolify frontend deployment
+
+ Main/Antigravity/client/Dockerfile  | 19 +++++++++++++++++++
+ Main/Antigravity/client/nginx.conf  | 15 +++++++++++++++
+ Main/Antigravity/log_antigravity.md |  9 +++++++++
+ 3 files changed, 43 insertions(+)
+
+---

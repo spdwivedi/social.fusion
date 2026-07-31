@@ -21,20 +21,29 @@ const friendRequestSchema = new mongoose.Schema({
 }, { _id: false });
 
 const userSchema = new mongoose.Schema({
-  username: { type: String, required: true, unique: true, trim: true },
+  name: { type: String, required: true, default: function() { return this.fullName || this.username; } },
+  username: { type: String, required: true, unique: true, trim: true, lowercase: true },
   fullName: { type: String, default: '' },
   email: { type: String, required: true, unique: true, trim: true, lowercase: true },
   phoneNumber: { type: String, trim: true, default: '' },
+  isPhoneVerified: { type: Boolean, default: false },
+  isEmailVerified: { type: Boolean, default: false },
   passwordHash: { type: String, required: true },
   role: {
     type: String,
-    enum: ['user', 'creator', 'developer', 'admin'],
+    enum: ['user', 'admin', 'creator', 'developer'],
     default: 'user'
   },
+  twoFactorEnabled: { type: Boolean, default: false },
   avatarUrl: { type: String, default: '' },
   bio: { type: String, default: 'Hey there! I am using Social Fusion.' },
   status: { type: String, enum: ['online', 'offline'], default: 'offline' },
   lastSeen: { type: Date, default: Date.now },
+  lastActiveLocation: {
+    lat: { type: Number },
+    lng: { type: Number },
+    timestamp: { type: Date, default: Date.now }
+  },
   currentLocation: {
     type: pointSchema,
     default: () => ({ type: 'Point', coordinates: [0, 0] })
@@ -47,7 +56,9 @@ const userSchema = new mongoose.Schema({
   following: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   isPrivate: { type: Boolean, default: false },
   otpCode: { type: String },
-  otpExpiresAt: { type: Date }
+  otpExpiresAt: { type: Date },
+  pendingEmail: { type: String },
+  pendingPhone: { type: String }
 }, { timestamps: true });
 
 userSchema.index({ currentLocation: '2dsphere' });

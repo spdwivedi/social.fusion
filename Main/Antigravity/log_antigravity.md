@@ -284,3 +284,59 @@
 - **Database Collections Affected:** None
 - **Status / Verification:** Success
 ---
+### [TIMESTAMP: 2026-07-31 14:56:36] - Step 21
+- **User Prompt:** "Execute an enterprise-grade Auth, Multi-Role Governance, and Telemetry Engine update for social.fusion across ./client/ and ./server/."
+- **Agent Action Taken:** Executed 5-Stage enterprise update:
+  1. Extended `User.js` with `name`, lowercase `username`, `isPhoneVerified`, `isEmailVerified`, `twoFactorEnabled`, `role` enum (`user`, `admin`, `creator`), and `lastActiveLocation`. Updated `AuditLog.js` with full observability fields (`userId`, `action`, `ipAddress`, `deviceInfo`, `payloadData`).
+  2. Built `otpService.js` with 6-digit numeric generator and Nodemailer Email + Twilio SMS / Dev console fallback. Added 2FA login enforcement (`requires2FA` prompt), forgot-password OTP request & verification flow, and contact method linking verification to `authController.js` and `authRoutes.js`.
+  3. Created `creatorController.js` and `creatorRoutes.js` for telemetry, active sockets, and full system backup inspection. Updated `adminRoutes.js` with user account moderation (block/unblock/delete) and system status checks. Mounted `/api/creator` in `server.js`.
+  4. Updated `Auth.jsx` with environment variable gating (`VITE_ENABLE_ADMIN_REGISTRATION`, `VITE_ENABLE_CREATOR_REGISTRATION`), rendering side-by-side Auth Cards, 2FA OTP prompt modal, and Forgot Password flow. Built `CreatorDashboard.jsx` master telemetry console (`role === 'creator'`) and `AdminDashboard.jsx` moderation console (`role === 'admin'`). Updated `App.jsx` for automatic role-based routing.
+  5. Verified production build (`npm run build`) in `./client` (built in 1.91s with 0 errors) and verified server syntax (`node -c server/server.js`).
+- **Files Created/Modified:**
+  - `server/models/User.js` (Modified)
+  - `server/models/AuditLog.js` (Modified)
+  - `server/utils/otpService.js` (Created)
+  - `server/controllers/authController.js` (Modified)
+  - `server/routes/authRoutes.js` (Modified)
+  - `server/controllers/creatorController.js` (Created)
+  - `server/routes/creatorRoutes.js` (Created)
+  - `server/routes/adminRoutes.js` (Modified)
+  - `server/server.js` (Modified)
+  - `client/src/components/Auth.jsx` (Modified)
+  - `client/src/components/CreatorDashboard.jsx` (Created)
+  - `client/src/components/AdminDashboard.jsx` (Created)
+  - `client/src/App.jsx` (Modified)
+  - `log_antigravity.md` (Modified)
+- **Database Collections Affected:** users, auditlogs, messages, snaps, posts
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-31 14:59:44] - Step 22
+- **User Prompt:** "Update Stage 2 (Dual OTP Engine) in ./server/services/otpService.js and ./client/src/components/Auth.jsx to support zero-cost phone verification."
+- **Agent Action Taken:** Created `./server/services/otpService.js` implementing `sendPhoneOTP` with a 3-tier fallback model (Tier 1 Dev Mode terminal logging `[DEV OTP] Code for ...`, Tier 2 Firebase Token Verification via `verifyIdToken`, and Tier 3 Twilio Verify/SMS API). Re-exported service in `./server/utils/otpService.js`. Updated `Auth.jsx` with an OTP delivery channel toggle (Email vs Phone) and added UI toast alert `"Dev Mode Active: Check server console for 6-digit OTP code."` when Phone channel is selected in dev mode. Verified production build in `./client` (built in 602ms with 0 errors) and verified server syntax (`node -c server/services/otpService.js`).
+- **Files Created/Modified:**
+  - `server/services/otpService.js` (Created)
+  - `server/utils/otpService.js` (Modified)
+  - `client/src/components/Auth.jsx` (Modified)
+  - `log_antigravity.md` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-07-31 15:05:59] - Step 23
+- **User Prompt:** "Execute a 4-Stage Environment Variable Audit & Synchronization across ./server/ and ./client/."
+- **Agent Action Taken:** Executed 4-Stage environment variable audit:
+  1. Scanned server codebase for `process.env` references. Re-organized `./server/.env` into 8 logical, well-commented categories (`Server & Network`, `Database`, `Auth & Security`, `Feature & Role Flags`, `OTP & Verification`, `Cloudflare R2`, `Google Drive API`, `WebRTC & Live Signaling`). Created `./server/.env.example` with descriptive inline comments and dummy placeholders.
+  2. Scanned client codebase for `import.meta.env` references, enforcing `VITE_` prefixing. Formatted `./client/.env` and generated `./client/.env.example` with production domain placeholders (`https://api-social-fusion.spdwivedi.me`).
+  3. Created and verified project `.gitignore`, `server/.gitignore`, and `client/.gitignore` ensuring `.env*` files are strictly excluded while `.env.example` templates remain tracked in Git. Verified zero backend secret credentials are leaked in client frontend code.
+  4. Verified server boot syntax (`node -c server/server.js`) and client production build (`npm run build` compiled in 1.66s with 0 errors).
+- **Files Created/Modified:**
+  - `server/.env` (Modified)
+  - `server/.env.example` (Created)
+  - `client/.env` (Modified)
+  - `client/.env.example` (Created)
+  - `.gitignore` (Created)
+  - `server/.gitignore` (Created)
+  - `client/.gitignore` (Modified)
+  - `log_antigravity.md` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---

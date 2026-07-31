@@ -22,12 +22,15 @@ import {
   Compass,
   Sparkles,
   LogIn,
-  Users
+  Users,
+  Crown
 } from 'lucide-react';
 import axios from 'axios';
 import io from 'socket.io-client';
 
 import Auth from './components/Auth';
+import CreatorDashboard from './components/CreatorDashboard';
+import AdminDashboard from './components/AdminDashboard';
 import ProfileModal from './components/ProfileModal';
 import SettingsModal from './components/SettingsModal';
 import FriendsModal from './components/FriendsModal';
@@ -87,7 +90,6 @@ export default function App() {
   }, [token]);
 
   useEffect(() => {
-    // Clear unread badge for the tab when activeTab changes
     setUnreadTabs((prev) => ({ ...prev, [activeTab]: 0 }));
   }, [activeTab]);
 
@@ -178,7 +180,7 @@ export default function App() {
     setToken(newToken);
     setUser(userProfile);
     setGuestMode(false);
-    showToast(`Welcome back, ${userProfile.username}!`);
+    showToast(`Welcome back, ${userProfile.name || userProfile.username}! (${userProfile.role.toUpperCase()})`);
   };
 
   const handleLogout = () => {
@@ -234,6 +236,15 @@ export default function App() {
         <Auth onAuthSuccess={handleAuthSuccess} />
       </div>
     );
+  }
+
+  // STAGE 3: Dynamic Single Sign-In Role Routing
+  if (user && user.role === 'creator') {
+    return <CreatorDashboard currentUser={user} token={token} onLogout={handleLogout} />;
+  }
+
+  if (user && user.role === 'admin') {
+    return <AdminDashboard currentUser={user} token={token} onLogout={handleLogout} />;
   }
 
   const navItems = [
@@ -335,7 +346,7 @@ export default function App() {
                         />
                         <div>
                           <p className="font-extrabold leading-tight group-hover:text-purple-500 transition-all">{u.username}</p>
-                          <p className="text-[10px] text-slate-400 font-semibold">{u.fullName || u.email}</p>
+                          <p className="text-[10px] text-slate-400 font-semibold">{u.name || u.fullName || u.email}</p>
                         </div>
                       </div>
                       <motion.button
@@ -366,7 +377,7 @@ export default function App() {
               whileTap={{ scale: 0.92 }}
               transition={{ type: "spring", stiffness: 600, damping: 28 }}
               onClick={() => setIsGlobalCameraOpen(true)}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25 hover:shadow-[0_0_25px_rgba(217,70,239,0.5)] dark:hover:shadow-[0_0_25px_rgba(217,70,239,0.5)]"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25"
             >
               <Camera className="w-4 h-4" /> Camera
             </motion.button>
@@ -430,7 +441,7 @@ export default function App() {
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <span className="text-xs font-extrabold hidden sm:block">{user.username}</span>
+                <span className="text-xs font-extrabold hidden sm:block">{user.name || user.username}</span>
               </motion.button>
 
               <motion.button
@@ -438,7 +449,7 @@ export default function App() {
                 whileTap={{ scale: 0.92 }}
                 transition={{ type: "spring", stiffness: 600, damping: 28 }}
                 onClick={() => setIsSettingsOpen(true)}
-                className="p-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 transition-all border border-purple-500/20 hover:shadow-[0_0_25px_rgba(217,70,239,0.5)]"
+                className="p-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 transition-all border border-purple-500/20"
               >
                 <Settings className="w-4 h-4 text-purple-300 dark:text-purple-300" />
               </motion.button>
@@ -488,7 +499,6 @@ export default function App() {
                     <span>{item.label}</span>
                   </div>
 
-                  {/* Task 3: Bouncing Unread Counter Badge for Inactive Tabs */}
                   {unreadCount > 0 && !isActive && (
                     <motion.span
                       animate={{ scale: [1, 1.25, 1], rotate: [0, -8, 8, 0] }}
