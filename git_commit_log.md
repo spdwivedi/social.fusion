@@ -156,3 +156,35 @@ Date:   Fri Jul 31 04:07:41 2026 +0530
  3 files changed, 43 insertions(+)
 
 ---
+
+### [2026-07-31 15:20:15] Commit on branch: **experiment/antigravity**
+commit 7c0fe538c95715aa8d0739bcb7bee61fe96f29a2
+Author: spdwivedi <suryaprakashsep2001@gmail.com>
+Date:   Fri Jul 31 15:20:14 2026 +0530
+
+    feat: complete enterprise auth, multi-role governance, creator telemetry, hybrid OTP, and .env audit
+
+ Main/Antigravity/.gitignore                        |  17 +
+ Main/Antigravity/client/.env.example               |  21 +
+ Main/Antigravity/client/.gitignore                 |  30 +-
+ Main/Antigravity/client/src/App.jsx                |  26 +-
+ .../client/src/components/AdminDashboard.jsx       | 248 +++++++++
+ Main/Antigravity/client/src/components/Auth.jsx    | 603 +++++++++++++--------
+ .../client/src/components/CreatorDashboard.jsx     | 310 +++++++++++
+ Main/Antigravity/log_antigravity.md                |  56 ++
+ Main/Antigravity/server/.env.example               |  84 +++
+ Main/Antigravity/server/.gitignore                 |  18 +
+ .../server/controllers/authController.js           | 354 +++++++++---
+ .../server/controllers/creatorController.js        |  53 ++
+ Main/Antigravity/server/models/AuditLog.js         |  14 +-
+ Main/Antigravity/server/models/User.js             |  17 +-
+ Main/Antigravity/server/routes/adminRoutes.js      |  79 ++-
+ Main/Antigravity/server/routes/authRoutes.js       |  18 +
+ Main/Antigravity/server/routes/creatorRoutes.js    |  23 +
+ Main/Antigravity/server/server.js                  |  11 +
+ Main/Antigravity/server/services/otpService.js     | 102 ++++
+ Main/Antigravity/server/utils/otpService.js        |   1 +
+ git_commit_log.md                                  | 146 +++++
+ 21 files changed, 1895 insertions(+), 336 deletions(-)
+
+---
