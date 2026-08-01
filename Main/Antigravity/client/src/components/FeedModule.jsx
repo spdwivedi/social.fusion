@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Heart, 
-  MessageCircle, 
-  Share2, 
-  Image as ImageIcon, 
-  Video as VideoIcon,
-  Camera, 
-  Send, 
-  User, 
-  MoreHorizontal, 
-  Newspaper 
+ Heart, 
+ MessageCircle, 
+ Share2, 
+ Image as ImageIcon, 
+ Video as VideoIcon,
+ Camera, 
+ Send, 
+ User, 
+ MoreHorizontal, 
+ Newspaper 
 } from 'lucide-react';
 import axios from 'axios';
 import CameraModal from './CameraModal';
@@ -19,394 +19,394 @@ import { useToast } from '../context/ToastContext';
 const API_URL = `${import.meta.env.VITE_API_URL || 'https://api-social-fusion.spdwivedi.me'}/api`;
 
 export default function FeedModule({ currentUser, token, onSelectUser }) {
-  const { showToast } = useToast();
-  const [posts, setPosts] = useState([]);
-  const [newPostText, setNewPostText] = useState('');
-  const [postMedia, setPostMedia] = useState(null);
-  const [postFile, setPostFile] = useState(null);
-  const [isVideo, setIsVideo] = useState(false);
-  const [isCameraOpen, setIsCameraOpen] = useState(false);
-  const [activeCommentDrawer, setActiveCommentDrawer] = useState(null);
-  const [commentInputs, setCommentInputs] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [posting, setPosting] = useState(false);
+ const { showToast } = useToast();
+ const [posts, setPosts] = useState([]);
+ const [newPostText, setNewPostText] = useState('');
+ const [postMedia, setPostMedia] = useState(null);
+ const [postFile, setPostFile] = useState(null);
+ const [isVideo, setIsVideo] = useState(false);
+ const [isCameraOpen, setIsCameraOpen] = useState(false);
+ const [activeCommentDrawer, setActiveCommentDrawer] = useState(null);
+ const [commentInputs, setCommentInputs] = useState({});
+ const [loading, setLoading] = useState(true);
+ const [posting, setPosting] = useState(false);
 
-  // Double tap heart animation state
-  const [heartAnimPostId, setHeartAnimPostId] = useState(null);
+ // Double tap heart animation state
+ const [heartAnimPostId, setHeartAnimPostId] = useState(null);
 
-  useEffect(() => {
-    fetchPosts();
-  }, []);
+ useEffect(() => {
+ fetchPosts();
+ }, []);
 
-  const fetchPosts = async () => {
-    setLoading(true);
-    try {
-      const res = await axios.get(`${API_URL}/posts`);
-      setPosts(res.data || []);
-    } catch (err) {
-      console.error('Error fetching posts:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+ const fetchPosts = async () => {
+ setLoading(true);
+ try {
+ const res = await axios.get(`${API_URL}/posts`);
+ setPosts(res.data || []);
+ } catch (err) {
+ console.error('Error fetching posts:', err);
+ } finally {
+ setLoading(false);
+ }
+ };
 
-  const handleCreatePost = async (e) => {
-    e.preventDefault();
-    if (!newPostText.trim() && !postMedia && !postFile) return;
+ const handleCreatePost = async (e) => {
+ e.preventDefault();
+ if (!newPostText.trim() && !postMedia && !postFile) return;
 
-    setPosting(true);
-    try {
-      const formData = new FormData();
-      formData.append('content', newPostText);
+ setPosting(true);
+ try {
+ const formData = new FormData();
+ formData.append('content', newPostText);
 
-      if (postFile) {
-        formData.append('media', postFile);
-      } else if (postMedia) {
-        formData.append('mediaUrl', postMedia);
-      }
+ if (postFile) {
+ formData.append('media', postFile);
+ } else if (postMedia) {
+ formData.append('mediaUrl', postMedia);
+ }
 
-      const res = await axios.post(`${API_URL}/posts`, formData, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'multipart/form-data'
-        }
-      });
+ const res = await axios.post(`${API_URL}/posts`, formData, {
+ headers: {
+ Authorization: `Bearer ${token}`,
+ 'Content-Type': 'multipart/form-data'
+ }
+ });
 
-      setPosts([res.data, ...posts]);
-      setNewPostText('');
-      setPostMedia(null);
-      setPostFile(null);
-      setIsVideo(false);
-      showToast('Post published successfully!');
-    } catch (err) {
-      showToast(err.response?.data?.message || 'Failed to create post', 'error');
-    } finally {
-      setPosting(false);
-    }
-  };
+ setPosts([res.data, ...posts]);
+ setNewPostText('');
+ setPostMedia(null);
+ setPostFile(null);
+ setIsVideo(false);
+ showToast('Post published successfully!');
+ } catch (err) {
+ showToast(err.response?.data?.message || 'Failed to create post', 'error');
+ } finally {
+ setPosting(false);
+ }
+ };
 
-  const handleToggleLike = async (postId) => {
-    if (!token) {
-      showToast('Please sign in to like posts', 'info');
-      return;
-    }
-    try {
-      const res = await axios.post(
-        `${API_URL}/posts/${postId}/like`,
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+ const handleToggleLike = async (postId) => {
+ if (!token) {
+ showToast('Please sign in to like posts', 'info');
+ return;
+ }
+ try {
+ const res = await axios.post(
+ `${API_URL}/posts/${postId}/like`,
+ {},
+ { headers: { Authorization: `Bearer ${token}` } }
+ );
 
-      setPosts((prev) =>
-        prev.map((p) => {
-          if (p._id === postId) {
-            return {
-              ...p,
-              likes: res.data.likes,
-              isLiked: res.data.isLiked
-            };
-          }
-          return p;
-        })
-      );
-    } catch (err) {
-      showToast('Failed to toggle like', 'error');
-    }
-  };
+ setPosts((prev) =>
+ prev.map((p) => {
+ if (p._id === postId) {
+ return {
+ ...p,
+ likes: res.data.likes,
+ isLiked: res.data.isLiked
+ };
+ }
+ return p;
+ })
+ );
+ } catch (err) {
+ showToast('Failed to toggle like', 'error');
+ }
+ };
 
-  const handleDoubleTapMedia = (postId) => {
-    setHeartAnimPostId(postId);
-    handleToggleLike(postId);
-    setTimeout(() => setHeartAnimPostId(null), 1000);
-  };
+ const handleDoubleTapMedia = (postId) => {
+ setHeartAnimPostId(postId);
+ handleToggleLike(postId);
+ setTimeout(() => setHeartAnimPostId(null), 1000);
+ };
 
-  const handleAddComment = async (postId) => {
-    const text = commentInputs[postId];
-    if (!text || !text.trim()) return;
+ const handleAddComment = async (postId) => {
+ const text = commentInputs[postId];
+ if (!text || !text.trim()) return;
 
-    if (!token) {
-      showToast('Please sign in to comment', 'info');
-      return;
-    }
+ if (!token) {
+ showToast('Please sign in to comment', 'info');
+ return;
+ }
 
-    try {
-      const res = await axios.post(
-        `${API_URL}/posts/${postId}/comment`,
-        { text: text.trim() },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+ try {
+ const res = await axios.post(
+ `${API_URL}/posts/${postId}/comment`,
+ { text: text.trim() },
+ { headers: { Authorization: `Bearer ${token}` } }
+ );
 
-      setPosts((prev) => prev.map((p) => (p._id === postId ? res.data : p)));
-      setCommentInputs({ ...commentInputs, [postId]: '' });
-      showToast('Comment added!');
-    } catch (err) {
-      showToast('Failed to add comment', 'error');
-    }
-  };
+ setPosts((prev) => prev.map((p) => (p._id === postId ? res.data : p)));
+ setCommentInputs({ ...commentInputs, [postId]: '' });
+ showToast('Comment added!');
+ } catch (err) {
+ showToast('Failed to add comment', 'error');
+ }
+ };
 
-  const handleShare = (postId) => {
-    navigator.clipboard.writeText(`${window.location.origin}/post/${postId}`);
-    showToast('Post link copied to clipboard!', 'info');
-  };
+ const handleShare = (postId) => {
+ navigator.clipboard.writeText(`${window.location.origin}/post/${postId}`);
+ showToast('Post link copied to clipboard!', 'info');
+ };
 
-  return (
-    <div className="h-full w-full max-w-3xl mx-auto flex flex-col space-y-6 overflow-y-auto pr-1">
-      {/* Post Creation Card */}
-      <div className="glass-card rounded-3xl p-5 shadow-2xl shrink-0">
-        <form onSubmit={handleCreatePost} className="space-y-4">
-          <div className="flex gap-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-purple-500 to-cyan-500 flex items-center justify-center font-extrabold text-white overflow-hidden shrink-0 border-2 border-white/20">
-              {currentUser?.avatarUrl ? (
-                <img src={currentUser.avatarUrl} alt={currentUser.username} className="w-full h-full object-cover" />
-              ) : (
-                (currentUser?.username || 'G').charAt(0).toUpperCase()
-              )}
-            </div>
-            <textarea
-              rows={3}
-              value={newPostText}
-              onChange={(e) => setNewPostText(e.target.value)}
-              placeholder={`What's on your mind, ${currentUser?.username || 'Guest'}?`}
-              className="w-full border border-purple-500/20 rounded-2xl p-3 text-sm font-semibold placeholder-slate-400 focus:outline-none focus:border-purple-500 resize-none transition-all"
-            />
-          </div>
+ return (
+ <div className="h-full w-full max-w-3xl mx-auto flex flex-col space-y-6 overflow-y-auto pr-1">
+ {/* Post Creation Card */}
+ <div className="bg-amber-100/30 border-white/50 dark:border-slate-800/60 backdrop-blur-2xl text-slate-950 shadow-2xl shadow-orange-500/10 dark:bg-slate-950/60 dark:border-slate-800/60 dark:text-slate-100 rounded-3xl p-5 shadow-2xl shrink-0">
+ <form onSubmit={handleCreatePost} className="space-y-4">
+ <div className="flex gap-3">
+ <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-purple-500 to-cyan-500 flex items-center justify-center font-extrabold text-white overflow-hidden shrink-0 border-2 border-white/20">
+ {currentUser?.avatarUrl ? (
+ <img src={currentUser.avatarUrl} alt={currentUser.username} className="w-full h-full object-cover"/>
+ ) : (
+ (currentUser?.username || 'G').charAt(0).toUpperCase()
+ )}
+ </div>
+ <textarea
+ rows={3}
+ value={newPostText}
+ onChange={(e) => setNewPostText(e.target.value)}
+ placeholder={`What's on your mind, ${currentUser?.username || 'Guest'}?`}
+ className="w-full bg-white/70 dark:bg-slate-950/70 border border-white/90 dark:border-slate-800 text-slate-950 dark:text-slate-100 placeholder-slate-500 font-medium snappy-transition rounded-2xl p-3 text-sm font-semibold focus:outline-none focus:border-purple-500 resize-none transition-all"
+ />
+ </div>
 
-          {/* Attached Media Preview */}
-          {postMedia && (
-            <div className="relative w-full max-h-64 rounded-2xl overflow-hidden border border-purple-500/20 bg-black">
-              {isVideo ? (
-                <video src={postMedia} controls className="w-full max-h-64 object-contain" />
-              ) : (
-                <img src={postMedia} alt="Preview" className="w-full h-full object-cover" />
-              )}
-              <button
-                type="button"
-                onClick={() => { setPostMedia(null); setPostFile(null); setIsVideo(false); }}
-                className="absolute top-2 right-2 p-1.5 rounded-full bg-black/60 text-white hover:bg-black/80 z-10"
-              >
-                ✕
-              </button>
-            </div>
-          )}
+ {/* Attached Media Preview */}
+ {postMedia && (
+ <div className="relative w-full max-h-64 rounded-2xl overflow-hidden bg-white/70 dark:bg-slate-950/70 border border-white/90 dark:border-slate-800 text-slate-950 dark:text-slate-100 placeholder-slate-500 font-medium snappy-transition ">
+ {isVideo ? (
+ <video src={postMedia} controls className="w-full max-h-64 object-contain"/>
+ ) : (
+ <img src={postMedia} alt="Preview"className="w-full h-full object-cover"/>
+ )}
+ <button
+ type="button"
+ onClick={() => { setPostMedia(null); setPostFile(null); setIsVideo(false); }}
+ className="absolute top-2 right-2 p-1.5 rounded-full text-white hover: z-10"
+ >
+ ✕
+ </button>
+ </div>
+ )}
 
-          {/* Action Row */}
-          <div className="flex items-center justify-between pt-2 border-t border-purple-500/10">
-            <div className="flex items-center gap-2">
-              <motion.button
-                whileHover={{ scale: 1.04, brightness: 1.15 }}
-                whileTap={{ scale: 0.93 }}
-                transition={{ type: 'spring', stiffness: 450, damping: 22 }}
-                type="button"
-                onClick={() => setIsCameraOpen(true)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-xs font-extrabold text-cyan-500 transition-all"
-              >
-                <Camera className="w-4 h-4" /> Camera
-              </motion.button>
-              <label className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-xs font-extrabold text-purple-400 cursor-pointer transition-all">
-                <ImageIcon className="w-4 h-4" /> Image / Video
-                <input
-                  type="file"
-                  accept="image/*,video/mp4,video/webm"
-                  onChange={(e) => {
-                    const file = e.target.files[0];
-                    if (file) {
-                      setPostFile(file);
-                      setPostMedia(URL.createObjectURL(file));
-                      setIsVideo(file.type.startsWith('video/'));
-                    }
-                  }}
-                  className="hidden"
-                />
-              </label>
-            </div>
+ {/* Action Row */}
+ <div className="flex items-center justify-between pt-2 border-t border-purple-500/10">
+ <div className="flex items-center gap-2">
+ <motion.button
+ whileHover={{ scale: 1.04, brightness: 1.15 }}
+ whileTap={{ scale: 0.93 }}
+ transition={{ type: 'spring', stiffness: 450, damping: 22 }}
+ type="button"
+ onClick={() => setIsCameraOpen(true)}
+ className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-xs font-extrabold text-cyan-500 transition-all"
+ >
+ <Camera className="w-4 h-4"/> Camera
+ </motion.button>
+ <label className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-xs font-extrabold text-purple-400 cursor-pointer transition-all">
+ <ImageIcon className="w-4 h-4"/> Image / Video
+ <input
+ type="file"
+ accept="image/*,video/mp4,video/webm"
+ onChange={(e) => {
+ const file = e.target.files[0];
+ if (file) {
+ setPostFile(file);
+ setPostMedia(URL.createObjectURL(file));
+ setIsVideo(file.type.startsWith('video/'));
+ }
+ }}
+ className="hidden"
+ />
+ </label>
+ </div>
 
-            <motion.button
-              whileHover={{ scale: 1.04, brightness: 1.15 }}
-              whileTap={{ scale: 0.93 }}
-              transition={{ type: 'spring', stiffness: 450, damping: 22 }}
-              type="submit"
-              disabled={posting}
-              className="flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25 disabled:opacity-50"
-            >
-              <Send className="w-3.5 h-3.5" /> {posting ? 'Posting...' : 'Post Feed'}
-            </motion.button>
-          </div>
-        </form>
-      </div>
+ <motion.button
+ whileHover={{ scale: 1.04, brightness: 1.15 }}
+ whileTap={{ scale: 0.93 }}
+ transition={{ type: 'spring', stiffness: 450, damping: 22 }}
+ type="submit"
+ disabled={posting}
+ className="flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25 disabled:opacity-50"
+ >
+ <Send className="w-3.5 h-3.5"/> {posting ? 'Posting...' : 'Post Feed'}
+ </motion.button>
+ </div>
+ </form>
+ </div>
 
-      {/* Posts Stream */}
-      <div className="space-y-6">
-        {loading ? (
-          <p className="text-center text-xs text-slate-400 py-12 font-bold">Loading real-time feed...</p>
-        ) : posts.length === 0 ? (
-          <div className="glass-card rounded-3xl p-12 text-center text-slate-400">
-            <Newspaper className="w-12 h-12 mx-auto mb-3 text-purple-400 opacity-60" />
-            <h4 className="text-base font-extrabold mb-1">No Posts Yet</h4>
-            <p className="text-xs text-slate-400 font-semibold">Be the first to share an update, photo, video, or camera snapshot!</p>
-          </div>
-        ) : (
-          posts.map((post) => {
-            const author = post.authorId || {};
-            const isLiked = Array.isArray(post.likes) && post.likes.includes(currentUser?._id);
-            const mediaUrl = post.mediaUrls && post.mediaUrls[0];
-            const isMediaVideo = mediaUrl && (mediaUrl.endsWith('.mp4') || mediaUrl.endsWith('.webm') || mediaUrl.includes('video'));
+ {/* Posts Stream */}
+ <div className="space-y-6">
+ {loading ? (
+ <p className="text-center text-xs text-slate-400 py-12 font-bold">Loading real-time feed...</p>
+ ) : posts.length === 0 ? (
+ <div className="bg-amber-100/30 border-white/50 dark:border-slate-800/60 backdrop-blur-2xl text-slate-950 shadow-2xl shadow-orange-500/10 dark:bg-slate-950/60 dark:border-slate-800/60 dark:text-slate-100 rounded-3xl p-12 text-center">
+ <Newspaper className="w-12 h-12 mx-auto mb-3 text-purple-400 opacity-60"/>
+ <h4 className="text-base font-extrabold mb-1">No Posts Yet</h4>
+ <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Be the first to share an update, photo, video, or camera snapshot!</p>
+ </div>
+ ) : (
+ posts.map((post) => {
+ const author = post.authorId || {};
+ const isLiked = Array.isArray(post.likes) && post.likes.includes(currentUser?._id);
+ const mediaUrl = post.mediaUrls && post.mediaUrls[0];
+ const isMediaVideo = mediaUrl && (mediaUrl.endsWith('.mp4') || mediaUrl.endsWith('.webm') || mediaUrl.includes('video'));
 
-            return (
-              <motion.div
-                key={post._id}
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="glass-card rounded-3xl p-6 shadow-2xl space-y-4 hover:border-purple-500/50 transition-all border border-purple-500/20"
-              >
-                {/* Author Bar */}
-                <div className="flex items-center justify-between">
-                  <div
-                    onClick={() => onSelectUser && author._id && onSelectUser(author._id)}
-                    className="flex items-center gap-3 cursor-pointer group"
-                  >
-                    <img
-                      src={author.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'}
-                      alt={author.username}
-                      className="w-10 h-10 rounded-full object-cover border-2 border-purple-500/40 group-hover:border-purple-600 transition-all"
-                    />
-                    <div>
-                      <h4 className="font-extrabold text-sm flex items-center gap-1.5 group-hover:text-purple-500 transition-all">
-                        {author.username || 'Anonymous'}
-                        {author.role === 'developer' && (
-                          <span className="px-1.5 py-0.5 text-[9px] font-extrabold rounded bg-purple-500/20 text-purple-400 border border-purple-500/30">
-                            DEV
-                          </span>
-                        )}
-                      </h4>
-                      <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                        {new Date(post.createdAt).toLocaleDateString()} at {new Date(post.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </p>
-                    </div>
-                  </div>
-                  <button className="text-slate-400 hover:text-white p-1">
-                    <MoreHorizontal className="w-5 h-5" />
-                  </button>
-                </div>
+ return (
+ <motion.div
+ key={post._id}
+ initial={{ opacity: 0, y: 15 }}
+ animate={{ opacity: 1, y: 0 }}
+ className="bg-amber-100/30 border-white/50 dark:border-slate-800/60 backdrop-blur-2xl text-slate-950 shadow-2xl shadow-orange-500/10 dark:bg-slate-950/60 dark:border-slate-800/60 dark:text-slate-100 rounded-3xl p-6 shadow-2xl space-y-4 hover:border-purple-500/50 transition-all font-medium"
+ >
+ {/* Author Bar */}
+ <div className="flex items-center justify-between">
+ <div
+ onClick={() => onSelectUser && author._id && onSelectUser(author._id)}
+ className="flex items-center gap-3 cursor-pointer group"
+ >
+ <img
+ src={author.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'}
+ alt={author.username}
+ className="w-10 h-10 rounded-full object-cover border-2 border-purple-500/40 group-hover:border-purple-600 transition-all"
+ />
+ <div>
+ <h4 className="font-extrabold text-sm flex items-center gap-1.5 group-hover:text-purple-500 transition-all text-slate-950 font-bold dark:text-slate-100">
+ {author.username || 'Anonymous'}
+ {author.role === 'developer' && (
+ <span className="px-1.5 py-0.5 text-[9px] font-extrabold rounded bg-purple-500/20 text-purple-400 border border-purple-500/30">
+ DEV
+ </span>
+ )}
+ </h4>
+ <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+ {new Date(post.createdAt).toLocaleDateString()} at {new Date(post.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+ </p>
+ </div>
+ </div>
+ <button className="text-slate-400 hover:text-slate-950 dark:hover:text-white p-1 transition-colors">
+ <MoreHorizontal className="w-5 h-5"/>
+ </button>
+ </div>
 
-                {/* Post Content */}
-                {post.content && <p className="text-sm font-semibold leading-relaxed">{post.content}</p>}
+ {/* Post Content */}
+ {post.content && <p className="text-sm font-semibold leading-relaxed text-slate-950 font-bold dark:text-slate-100">{post.content}</p>}
 
-                {/* Post Image with Double-Tap Animated Heart Overlay */}
-                {mediaUrl && (
-                  <div
-                    onDoubleClick={() => handleDoubleTapMedia(post._id)}
-                    className="rounded-2xl overflow-hidden border border-purple-500/20 max-h-[480px] bg-black flex items-center justify-center relative cursor-pointer group shadow-lg"
-                  >
-                    {isMediaVideo ? (
-                      <video src={mediaUrl} controls className="w-full max-h-[480px] object-contain" />
-                    ) : (
-                      <img src={mediaUrl} alt="Post Attachment" className="w-full h-full object-cover" />
-                    )}
+ {/* Post Image with Double-Tap Animated Heart Overlay */}
+ {mediaUrl && (
+ <div
+ onDoubleClick={() => handleDoubleTapMedia(post._id)}
+ className="rounded-2xl overflow-hidden bg-white/70 dark:bg-slate-950/70 border border-white/90 dark:border-slate-800 text-slate-950 dark:text-slate-100 placeholder-slate-500 font-medium snappy-transition max-h-[480px] flex items-center justify-center relative cursor-pointer group shadow-lg"
+ >
+ {isMediaVideo ? (
+ <video src={mediaUrl} controls className="w-full max-h-[480px] object-contain"/>
+ ) : (
+ <img src={mediaUrl} alt="Post Attachment"className="w-full h-full object-cover"/>
+ )}
 
-                    <AnimatePresence>
-                      {heartAnimPostId === post._id && (
-                        <motion.div
-                          initial={{ opacity: 0, scale: 0.5 }}
-                          animate={{ opacity: 1, scale: 1.4 }}
-                          exit={{ opacity: 0, scale: 0.8 }}
-                          className="absolute pointer-events-none"
-                        >
-                          <Heart className="w-24 h-24 text-rose-500 fill-rose-500 drop-shadow-[0_0_25px_#f43f5e]" />
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                )}
+ <AnimatePresence>
+ {heartAnimPostId === post._id && (
+ <motion.div
+ initial={{ opacity: 0, scale: 0.5 }}
+ animate={{ opacity: 1, scale: 1.4 }}
+ exit={{ opacity: 0, scale: 0.8 }}
+ className="absolute pointer-events-none"
+ >
+ <Heart className="w-24 h-24 text-rose-500 fill-rose-500 drop-shadow-[0_0_25px_#f43f5e]"/>
+ </motion.div>
+ )}
+ </AnimatePresence>
+ </div>
+ )}
 
-                {/* Engagement Controls */}
-                <div className="flex items-center justify-between pt-3 border-t border-purple-500/10 text-xs font-bold text-slate-500 dark:text-slate-400">
-                  <motion.button
-                    whileHover={{ scale: 1.04, brightness: 1.15 }}
-                    whileTap={{ scale: 0.93 }}
-                    transition={{ type: 'spring', stiffness: 450, damping: 22 }}
-                    onClick={() => handleToggleLike(post._id)}
-                    className={`flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all ${
-                      isLiked ? 'text-rose-500 bg-rose-500/10' : 'hover:bg-purple-500/10 font-bold'
-                    }`}
-                  >
-                    <Heart className={`w-4 h-4 ${isLiked ? 'fill-rose-500' : ''}`} />
-                    <span>{post.likes?.length || 0} Likes</span>
-                  </motion.button>
+ {/* Engagement Controls */}
+ <div className="flex items-center justify-between pt-3 border-t border-purple-500/10 text-xs font-bold text-slate-600 dark:text-slate-400">
+ <motion.button
+ whileHover={{ scale: 1.04, brightness: 1.15 }}
+ whileTap={{ scale: 0.93 }}
+ transition={{ type: 'spring', stiffness: 450, damping: 22 }}
+ onClick={() => handleToggleLike(post._id)}
+ className={`flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all ${
+ isLiked ? 'text-rose-500 bg-rose-500/10' : 'hover:bg-purple-500/10 font-bold'
+ }`}
+ >
+ <Heart className={`w-4 h-4 ${isLiked ? 'fill-rose-500' : ''}`} />
+ <span>{post.likes?.length || 0} Likes</span>
+ </motion.button>
 
-                  <motion.button
-                    whileHover={{ scale: 1.04, brightness: 1.15 }}
-                    whileTap={{ scale: 0.93 }}
-                    transition={{ type: 'spring', stiffness: 450, damping: 22 }}
-                    onClick={() => setActiveCommentDrawer(activeCommentDrawer === post._id ? null : post._id)}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-purple-500/10 font-bold transition-all"
-                  >
-                    <MessageCircle className="w-4 h-4 text-cyan-500" />
-                    <span>{post.comments?.length || 0} Comments</span>
-                  </motion.button>
+ <motion.button
+ whileHover={{ scale: 1.04, brightness: 1.15 }}
+ whileTap={{ scale: 0.93 }}
+ transition={{ type: 'spring', stiffness: 450, damping: 22 }}
+ onClick={() => setActiveCommentDrawer(activeCommentDrawer === post._id ? null : post._id)}
+ className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-purple-500/10 font-bold transition-all"
+ >
+ <MessageCircle className="w-4 h-4 text-cyan-500"/>
+ <span>{post.comments?.length || 0} Comments</span>
+ </motion.button>
 
-                  <motion.button
-                    whileHover={{ scale: 1.04, brightness: 1.15 }}
-                    whileTap={{ scale: 0.93 }}
-                    transition={{ type: 'spring', stiffness: 450, damping: 22 }}
-                    onClick={() => handleShare(post._id)}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-purple-500/10 font-bold transition-all"
-                  >
-                    <Share2 className="w-4 h-4 text-purple-500" />
-                    <span>Share</span>
-                  </motion.button>
-                </div>
+ <motion.button
+ whileHover={{ scale: 1.04, brightness: 1.15 }}
+ whileTap={{ scale: 0.93 }}
+ transition={{ type: 'spring', stiffness: 450, damping: 22 }}
+ onClick={() => handleShare(post._id)}
+ className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-purple-500/10 font-bold transition-all"
+ >
+ <Share2 className="w-4 h-4 text-purple-500"/>
+ <span>Share</span>
+ </motion.button>
+ </div>
 
-                {/* Comment Drawer */}
-                {activeCommentDrawer === post._id && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="pt-3 border-t border-purple-500/10 space-y-3"
-                  >
-                    <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                      {(post.comments || []).map((c, i) => (
-                        <div key={i} className="p-2.5 rounded-xl border border-purple-500/20 text-xs glass-card">
-                          <span className="font-extrabold text-purple-400 mr-2">
-                            {c.userId?.username || 'User'}:
-                          </span>
-                          <span className="font-semibold">{c.text}</span>
-                        </div>
-                      ))}
-                    </div>
+ {/* Comment Drawer */}
+ {activeCommentDrawer === post._id && (
+ <motion.div
+ initial={{ opacity: 0, height: 0 }}
+ animate={{ opacity: 1, height: 'auto' }}
+ exit={{ opacity: 0, height: 0 }}
+ className="pt-3 border-t border-purple-500/10 space-y-3"
+ >
+ <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+ {(post.comments || []).map((c, i) => (
+ <div key={i} className="p-2.5 rounded-xl bg-amber-100/30 border-white/50 dark:border-slate-800/60 backdrop-blur-2xl text-slate-950 shadow-2xl shadow-orange-500/10 dark:bg-slate-950/60 dark:border-slate-800/60 dark:text-slate-100 text-xs">
+ <span className="font-extrabold text-purple-600 dark:text-purple-400 mr-2">
+ {c.userId?.username || 'User'}:
+ </span>
+ <span className="font-semibold text-slate-950 font-bold dark:text-slate-100">{c.text}</span>
+ </div>
+ ))}
+ </div>
 
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={commentInputs[post._id] || ''}
-                        onChange={(e) => setCommentInputs({ ...commentInputs, [post._id]: e.target.value })}
-                        placeholder="Write a comment..."
-                        className="flex-1 border border-purple-500/20 rounded-xl py-2 px-3 text-xs font-semibold focus:outline-none focus:border-purple-500"
-                      />
-                      <motion.button
-                        whileHover={{ scale: 1.04, brightness: 1.15 }}
-                        whileTap={{ scale: 0.93 }}
-                        transition={{ type: 'spring', stiffness: 450, damping: 22 }}
-                        onClick={() => handleAddComment(post._id)}
-                        className="px-4 py-2 bg-purple-600 text-white font-extrabold text-xs rounded-xl hover:bg-purple-500 transition-all"
-                      >
-                        Reply
-                      </motion.button>
-                    </div>
-                  </motion.div>
-                )}
-              </motion.div>
-            );
-          })
-        )}
-      </div>
+ <div className="flex gap-2">
+ <input
+ type="text"
+ value={commentInputs[post._id] || ''}
+ onChange={(e) => setCommentInputs({ ...commentInputs, [post._id]: e.target.value })}
+ placeholder="Write a comment..."
+ className="flex-1 bg-white/70 dark:bg-slate-950/70 border border-white/90 dark:border-slate-800 text-slate-950 dark:text-slate-100 placeholder-slate-500 font-medium snappy-transition rounded-xl py-2 px-3 text-xs font-semibold focus:outline-none focus:border-purple-500"
+ />
+ <motion.button
+ whileHover={{ scale: 1.04, brightness: 1.15 }}
+ whileTap={{ scale: 0.93 }}
+ transition={{ type: 'spring', stiffness: 450, damping: 22 }}
+ onClick={() => handleAddComment(post._id)}
+ className="px-4 py-2 bg-purple-600 text-white font-extrabold text-xs rounded-xl hover:bg-purple-500 transition-all"
+ >
+ Reply
+ </motion.button>
+ </div>
+ </motion.div>
+ )}
+ </motion.div>
+ );
+ })
+ )}
+ </div>
 
-      <CameraModal
-        isOpen={isCameraOpen}
-        onClose={() => setIsCameraOpen(false)}
-        token={token}
-        onCapture={(dataUrl) => setPostMedia(dataUrl)}
-      />
-    </div>
-  );
+ <CameraModal
+ isOpen={isCameraOpen}
+ onClose={() => setIsCameraOpen(false)}
+ token={token}
+ onCapture={(dataUrl) => setPostMedia(dataUrl)}
+ />
+ </div>
+ );
 }

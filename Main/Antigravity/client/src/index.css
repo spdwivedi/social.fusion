@@ -1,6 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 @import "tailwindcss";
 
+/* Force Tailwind to ONLY trigger dark: classes when .dark class is on <html> or <body> */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', sans-serif;
@@ -9,15 +12,29 @@
 
   /* Dark Mode Global Background */
   html.dark body {
-    background: radial-gradient(circle at top, #0f172a 0%, #020617 100%);
+    background: radial-gradient(at 0% 0%, rgba(34, 197, 94, 0.35) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(245, 158, 11, 0.35) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.35) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, rgba(139, 92, 246, 0.35) 0px, transparent 50%),
+                linear-gradient(135deg, #020617 0%, #0f172a 50%, #020617 100%);
+    background-size: 220% 220%;
+    animation: liquidAuroraFlow 16s ease-in-out infinite;
+    background-attachment: fixed;
     color: #f8fafc;
   }
 
-  /* Light Mode Global Background */
+  /* Light Mode Global Background - Warm Bright Luminous Liquid Aurora */
   html.light body,
   html.light-theme body {
-    background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 50%, #e2e8f0 100%);
-    color: #0f172a;
+    background: radial-gradient(at 0% 0%, #4ade80 0px, transparent 50%),
+                radial-gradient(at 100% 0%, #fbbf24 0px, transparent 50%),
+                radial-gradient(at 100% 100%, #f472b6 0px, transparent 50%),
+                radial-gradient(at 0% 100%, #a78bfa 0px, transparent 50%),
+                linear-gradient(135deg, #fb923c 0%, #fde047 35%, #f472b6 70%, #38bdf8 100%);
+    background-size: 220% 220%;
+    animation: liquidAuroraFlow 16s ease-in-out infinite;
+    background-attachment: fixed;
+    color: #020617;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -26,7 +43,29 @@
   }
 }
 
-/* Gradient Text Clipping Utility */
+@keyframes liquidAuroraFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* Performance & Animation Helper Utilities */
+.gpu-layer {
+  will-change: transform, opacity;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+.snappy-transition {
+  transition: all 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .text-gradient-flow {
   background: linear-gradient(135deg, #ec4899, #a855f7, #06b6d4);
   background-size: 200% 200%;
@@ -35,58 +74,46 @@
   animation: liquidCanvasFlow 8s ease infinite;
 }
 
-/* Stage 1: Synchronized Liquid Color Engine Keyframes */
 @keyframes liquidCanvasFlow {
-  0% {
-    background-position: 0% 50%;
-    filter: hue-rotate(0deg);
-  }
-  50% {
-    background-position: 100% 50%;
-    filter: hue-rotate(180deg);
-  }
-  100% {
-    background-position: 0% 50%;
-    filter: hue-rotate(360deg);
-  }
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 .liquid-canvas-light {
-  background: linear-gradient(135deg, #e0e7ff, #f1f5f9, #e2e8f0, #c7d2fe, #f8fafc, #e0e7ff);
-  background-size: 300% 300%;
-  animation: liquidCanvasFlow 16s ease infinite;
+  background: radial-gradient(at 0% 0%, #4ade80 0px, transparent 50%),
+              radial-gradient(at 100% 0%, #fbbf24 0px, transparent 50%),
+              radial-gradient(at 100% 100%, #f472b6 0px, transparent 50%),
+              radial-gradient(at 0% 100%, #a78bfa 0px, transparent 50%),
+              linear-gradient(135deg, #fb923c 0%, #fde047 35%, #f472b6 70%, #38bdf8 100%);
+  background-size: 220% 220%;
+  animation: liquidCanvasFlow 16s ease-in-out infinite;
 }
 
 .liquid-canvas-dark {
-  background: linear-gradient(135deg, #3b0764, #4c0519, #451a03, #1e1b4b, #042f2e, #3b0764);
-  background-size: 300% 300%;
-  animation: liquidCanvasFlow 20s ease infinite;
+  background: radial-gradient(at 0% 0%, rgba(34, 197, 94, 0.35) 0px, transparent 50%),
+              radial-gradient(at 100% 0%, rgba(245, 158, 11, 0.35) 0px, transparent 50%),
+              radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.35) 0px, transparent 50%),
+              radial-gradient(at 0% 100%, rgba(139, 92, 246, 0.35) 0px, transparent 50%),
+              linear-gradient(135deg, #020617 0%, #0f172a 50%, #020617 100%);
+  background-size: 220% 220%;
+  animation: liquidCanvasFlow 16s ease-in-out infinite;
 }
 
-.liquid-border {
-  border-image: linear-gradient(to right, #ec4899, #8b5cf6, #06b6d4) 1;
-  animation: liquidCanvasFlow 10s ease infinite;
-}
-
-/* Translucent Glass Tokens - Light Mode (.light) */
-.light,
-.light-theme {
-  color: #020617 !important;
-}
-
+/* Translucent Glass Utilities - Light Mode (.light) */
 .light header,
 .light-theme header {
-  background: rgba(255, 255, 255, 0.45) !important;
+  background: rgba(255, 255, 255, 0.65) !important;
   backdrop-filter: blur(28px) saturate(180%) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.6) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.8) !important;
   color: #020617 !important;
 }
 
 .light aside,
 .light-theme aside {
-  background: rgba(255, 255, 255, 0.4) !important;
+  background: rgba(255, 255, 255, 0.6) !important;
   backdrop-filter: blur(28px) saturate(180%) !important;
-  border-right: 1px solid rgba(255, 255, 255, 0.5) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.7) !important;
   color: #020617 !important;
 }
 
@@ -98,19 +125,19 @@
 
 .light .glass-panel,
 .light-theme .glass-panel {
-  background: rgba(255, 255, 255, 0.55) !important;
-  backdrop-filter: blur(28px) saturate(180%) !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.7) !important;
-  box-shadow: 0 10px 30px rgba(168, 85, 247, 0.1) !important;
+  background: rgba(255, 255, 255, 0.6) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.8) !important;
+  box-shadow: 0 10px 30px rgba(245, 158, 11, 0.12) !important;
   color: #020617 !important;
 }
 
 .light .glass-card,
 .light-theme .glass-card {
-  background: rgba(255, 255, 255, 0.65) !important;
+  background: rgba(255, 255, 255, 0.7) !important;
   backdrop-filter: blur(24px) saturate(180%) !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.8) !important;
-  box-shadow: 0 8px 24px rgba(168, 85, 247, 0.08) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 8px 24px rgba(168, 85, 247, 0.1) !important;
   color: #020617 !important;
 }
 
@@ -121,97 +148,53 @@
 .light select,
 .light-theme select {
   font-family: 'Plus Jakarta Sans', sans-serif;
-  background-color: #f8fafc !important;
+  background-color: rgba(255, 255, 255, 0.85) !important;
   color: #020617 !important;
-  border-color: #cbd5e1 !important;
-  font-weight: 500;
+  border-color: rgba(255, 255, 255, 0.9) !important;
+  font-weight: 600;
 }
 
-.light h1, .light h2, .light h3, .light h4, .light h5, .light h6,
-.light-theme h1, .light-theme h2, .light-theme h3, .light-theme h4, .light-theme h5, .light-theme h6 {
-  font-family: 'Outfit', sans-serif;
-  color: #020617 !important;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-.light p, .light span, .light div,
-.light-theme p, .light-theme span, .light-theme div {
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  color: #0f172a;
-}
-
-.light .text-slate-400,
-.light-theme .text-slate-400 {
-  color: #334155 !important;
-}
-
-.light .text-slate-500,
-.light-theme .text-slate-500 {
-  color: #1e293b !important;
-}
-
-/* Translucent Glass Tokens - Dark Mode (.dark) */
-.dark,
-.dark-theme {
-  color: #f8fafc !important;
-}
-
+/* Translucent Glass Utilities - Dark Mode (.dark) */
 .dark header,
 .dark-theme header {
-  background: rgba(15, 23, 42, 0.4) !important;
+  background: rgba(15, 23, 42, 0.5) !important;
   backdrop-filter: blur(28px) saturate(160%) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
 }
 
 .dark aside,
 .dark-theme aside {
-  background: rgba(15, 23, 42, 0.35) !important;
+  background: rgba(15, 23, 42, 0.45) !important;
   backdrop-filter: blur(28px) saturate(160%) !important;
   border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
 
 .dark .glass-panel,
 .dark-theme .glass-panel {
-  background: rgba(15, 23, 42, 0.45) !important;
-  backdrop-filter: blur(28px) saturate(160%) !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.12) !important;
+  background: rgba(2, 6, 23, 0.6) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5) !important;
   color: #f8fafc !important;
 }
 
 .dark .glass-card,
 .dark-theme .glass-card {
-  background: rgba(15, 23, 42, 0.5) !important;
+  background: rgba(15, 23, 42, 0.6) !important;
   backdrop-filter: blur(20px) saturate(160%) !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   color: #f8fafc !important;
 }
 
-/* Chat Bubble Translucent Definitions */
+/* Chat Bubble Styling */
 .chat-bubble-sent {
-  background: linear-gradient(135deg, #c026d3 0%, #7c3aed 50%, #4f46e5 100%);
-  color: #ffffff !important;
-  box-shadow: 0 0 20px rgba(217, 70, 239, 0.3);
-}
-
-.light .chat-bubble-sent,
-.light-theme .chat-bubble-sent {
   background: linear-gradient(135deg, #7c3aed 0%, #c026d3 50%, #db2777 100%);
   color: #ffffff !important;
   box-shadow: 0 6px 20px rgba(192, 38, 211, 0.25);
 }
 
 .chat-bubble-received {
-  background: rgba(15, 23, 42, 0.6);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #f8fafc !important;
-}
-
-.light .chat-bubble-received,
-.light-theme .chat-bubble-received {
-  background: rgba(255, 255, 255, 0.8) !important;
+  background: rgba(255, 255, 255, 0.85) !important;
   backdrop-filter: blur(12px) !important;
   border: 1px solid rgba(255, 255, 255, 0.9) !important;
   color: #020617 !important;
@@ -219,7 +202,7 @@
   box-shadow: 0 4px 12px rgba(168, 85, 247, 0.08) !important;
 }
 
-/* Custom Scrollbar Utility */
+/* Scrollbar Customizations */
 .scrollbar-none::-webkit-scrollbar {
   display: none;
 }
@@ -227,21 +210,17 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
 }
-
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
   background: rgba(168, 85, 247, 0.4);
   border-radius: 9999px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(168, 85, 247, 0.7);
 }
@@ -252,32 +231,14 @@
   height: 100%;
   border-radius: 1.5rem;
 }
-
 .custom-map-marker {
   background: transparent;
   border: none;
 }
-
 .leaflet-popup-content-wrapper {
-  background: rgba(15, 23, 42, 0.85) !important;
-  color: #fff !important;
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
-  backdrop-filter: blur(16px) !important;
-  border-radius: 1rem !important;
-}
-
-.light .leaflet-popup-content-wrapper,
-.light-theme .leaflet-popup-content-wrapper {
   background: rgba(255, 255, 255, 0.85) !important;
   color: #020617 !important;
   border: 1.5px solid rgba(255, 255, 255, 0.9) !important;
-}
-
-.leaflet-popup-tip {
-  background: rgba(15, 23, 42, 0.85) !important;
-}
-
-.light .leaflet-popup-tip,
-.light-theme .leaflet-popup-tip {
-  background: rgba(255, 255, 255, 0.85) !important;
+  backdrop-filter: blur(16px) !important;
+  border-radius: 1rem !important;
 }

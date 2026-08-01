@@ -2,32 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   MessageSquare, 
-  Camera, 
   Newspaper, 
   MapPin, 
-  Film,
-  LogOut, 
-  Wifi, 
-  User as UserIcon, 
-  ShieldCheck, 
-  Circle,
-  Activity,
-  Layers,
-  Settings,
-  Flame,
-  Moon,
-  Sun,
-  Search,
-  UserPlus,
-  Compass,
-  Sparkles,
-  LogIn,
-  Users,
-  Crown
+  Film 
 } from 'lucide-react';
 import axios from 'axios';
 import io from 'socket.io-client';
-
 import Auth from './components/Auth';
 import CreatorDashboard from './components/CreatorDashboard';
 import AdminDashboard from './components/AdminDashboard';
@@ -38,7 +18,6 @@ import FriendsModal from './components/FriendsModal';
 import UserProfileModal from './components/UserProfileModal';
 import CameraModal from './components/CameraModal';
 import CallModal from './components/CallModal';
-import NotificationCenter from './components/NotificationCenter';
 import ChatModule from './components/ChatModule';
 import FeedModule from './components/FeedModule';
 import MapModule from './components/MapModule';
@@ -58,12 +37,9 @@ export default function App() {
   const [guestMode, setGuestMode] = useState(false);
   const [exploreData, setExploreData] = useState(null);
   const [currentView, setCurrentView] = useState('user'); // 'user' | 'admin' | 'creator'
-
   const [activeTab, setActiveTab] = useState('chats');
   const [socket, setSocket] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
-
-  // Unread badge counters per tab for inactive notifications
   const [unreadTabs, setUnreadTabs] = useState({ chats: 0, feed: 0, reels: 0, map: 0 });
 
   // Modals state
@@ -121,22 +97,19 @@ export default function App() {
       const newSocket = io(SOCKET_URL, {
         auth: { userId: user._id }
       });
-
+      newSocket.setMaxListeners(30);
       newSocket.on('connect', () => setIsConnected(true));
       newSocket.on('disconnect', () => setIsConnected(false));
-
       newSocket.on('receive_message', () => {
         if (activeTab !== 'chats') {
           setUnreadTabs((prev) => ({ ...prev, chats: prev.chats + 1 }));
         }
       });
-
       newSocket.on('receive_snap', () => {
         if (activeTab !== 'chats') {
           setUnreadTabs((prev) => ({ ...prev, chats: prev.chats + 1 }));
         }
       });
-
       newSocket.on('incoming_call', ({ fromUserId, callerInfo, signalData, callType }) => {
         setCallData({
           callType: callType || 'video',
@@ -146,10 +119,15 @@ export default function App() {
         });
         setIsCallOpen(true);
       });
-
       setSocket(newSocket);
-
-      return () => newSocket.disconnect();
+      return () => {
+        newSocket.off('connect');
+        newSocket.off('disconnect');
+        newSocket.off('receive_message');
+        newSocket.off('receive_snap');
+        newSocket.off('incoming_call');
+        newSocket.disconnect();
+      };
     }
   }, [user, token, activeTab]);
 
@@ -243,16 +221,15 @@ export default function App() {
   ];
 
   return (
-    <div className={`min-h-screen w-full transition-colors duration-500 flex flex-col font-sans overflow-hidden relative ${theme}`}>
+    <div className={`min-h-screen w-full transition-colors snappy-transition flex flex-col font-sans overflow-hidden relative ${theme}`}>
       {/* Full-Bleed Animated Liquid Canvas Layer */}
       <div
         className={`fixed inset-0 -z-20 ${
           theme === 'dark' ? 'liquid-canvas-dark' : 'liquid-canvas-light'
         }`}
       />
-
       {/* Floating Gradient Orbs */}
-      <div className="fixed inset-0 -z-10 pointer-events-none opacity-40 blur-3xl overflow-hidden">
+      <div className="fixed inset-0 -z-10 pointer-events-none opacity-50 blur-3xl overflow-hidden">
         <motion.div
           animate={{
             x: [0, 140, -70, 0],
@@ -260,9 +237,8 @@ export default function App() {
             scale: [1, 1.3, 0.9, 1]
           }}
           transition={{ duration: 16, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
-          className="absolute -top-40 -left-40 w-[36rem] h-[36rem] rounded-full bg-gradient-to-br from-cyan-400 to-emerald-500 opacity-80"
+          className="absolute -top-40 -left-40 w-[36rem] h-[36rem] rounded-full bg-gradient-to-br from-amber-300 via-orange-400 to-emerald-400 opacity-80"
         />
-
         <motion.div
           animate={{
             x: [0, -160, 100, 0],
@@ -270,17 +246,7 @@ export default function App() {
             scale: [1, 1.35, 0.95, 1]
           }}
           transition={{ duration: 20, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
-          className="absolute top-1/3 -right-40 w-[38rem] h-[38rem] rounded-full bg-gradient-to-br from-fuchsia-500 to-violet-600 opacity-80"
-        />
-
-        <motion.div
-          animate={{
-            x: [0, 100, -110, 0],
-            y: [0, 130, 60, 0],
-            scale: [1, 1.25, 0.85, 1]
-          }}
-          transition={{ duration: 18, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
-          className="absolute -bottom-40 left-1/3 w-[34rem] h-[34rem] rounded-full bg-gradient-to-br from-rose-500 to-amber-500 opacity-80"
+          className="absolute top-1/3 -right-40 w-[38rem] h-[38rem] rounded-full bg-gradient-to-br from-pink-400 via-purple-500 to-indigo-500 opacity-80"
         />
       </div>
 
@@ -309,7 +275,7 @@ export default function App() {
         onEnterGuestMode={() => setGuestMode(true)}
       />
 
-      {/* Main View Area (Protected underneath fixed top-0 navbar) */}
+      {/* Main View Area */}
       {(!token || !user) && !guestMode ? (
         <div className="flex-1 flex items-center justify-center p-4 pt-24 pb-12 z-10 overflow-y-auto w-full min-h-screen">
           <Auth onAuthSuccess={handleAuthSuccess} onGuestMode={() => setGuestMode(true)} />
@@ -325,102 +291,99 @@ export default function App() {
       ) : (
         <div className="flex-1 flex pt-16 overflow-hidden z-10 w-full">
           {/* Navigation Sidebar */}
-            <aside className="w-64 p-4 flex flex-col justify-between hidden md:flex shrink-0 bg-white/35 dark:bg-slate-950/35 backdrop-blur-3xl border-r border-white/30 dark:border-white/10">
-              <div className="space-y-2">
-                <p className="px-3 text-[11px] font-extrabold uppercase tracking-wider text-purple-500 dark:text-purple-400 mb-2">
-                  Social Modules
-                </p>
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activeTab === item.id;
-                  const unreadCount = unreadTabs[item.id] || 0;
+          <aside className="w-64 p-4 flex flex-col justify-between hidden md:flex shrink-0 bg-white/60 dark:bg-slate-900/80 backdrop-blur-2xl border-r border-white/80 dark:border-slate-800 text-slate-950 dark:text-slate-100 shadow-xl shadow-orange-500/10 snappy-transition">
+            <div className="space-y-2">
+              <p className="px-3 text-[11px] font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400 mb-2">
+                Social Modules
+              </p>
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                const unreadCount = unreadTabs[item.id] || 0;
+                return (
+                  <motion.button
+                    key={item.id}
+                    whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+                    whileTap={{ scale: 0.92 }}
+                    transition={{ type: "spring", stiffness: 600, damping: 28 }}
+                    onClick={() => setActiveTab(item.id)}
+                    className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-extrabold transition-all relative ${
+                      isActive
+                        ? 'bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white shadow-md shadow-indigo-500/25 snappy-transition'
+                        : 'text-slate-800 dark:text-slate-200 hover:bg-purple-500/10 hover:text-purple-600'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <Icon className={`w-5 h-5 ${isActive ? 'text-white' : item.color}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {unreadCount > 0 && !isActive && (
+                      <motion.span
+                        animate={{ scale: [1, 1.25, 1], rotate: [0, -8, 8, 0] }}
+                        transition={{ duration: 0.4, type: "spring" }}
+                        className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold shadow-md animate-pulse"
+                      >
+                        {unreadCount}
+                      </motion.span>
+                    )}
+                    {isActive && (
+                      <motion.div
+                        layoutId="sidebarActive"
+                        className="absolute right-2 w-1.5 h-5 rounded-full bg-white shadow-[0_0_12px_#ffffff]"
+                      />
+                    )}
+                  </motion.button>
+                );
+              })}
+            </div>
+          </aside>
 
-                  return (
-                    <motion.button
-                      key={item.id}
-                      whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
-                      whileTap={{ scale: 0.92 }}
-                      transition={{ type: "spring", stiffness: 600, damping: 28 }}
-                      onClick={() => setActiveTab(item.id)}
-                      className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-extrabold transition-all relative ${
-                        isActive
-                          ? 'bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white shadow-lg shadow-purple-500/30'
-                          : 'text-slate-700 dark:text-slate-300 hover:bg-purple-500/10 hover:text-purple-500'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3.5">
-                        <Icon className={`w-5 h-5 ${isActive ? 'text-white' : item.color}`} />
-                        <span>{item.label}</span>
-                      </div>
-
-                      {unreadCount > 0 && !isActive && (
-                        <motion.span
-                          animate={{ scale: [1, 1.25, 1], rotate: [0, -8, 8, 0] }}
-                          transition={{ duration: 0.4, type: "spring" }}
-                          className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold shadow-md animate-pulse"
-                        >
-                          {unreadCount}
-                        </motion.span>
-                      )}
-
-                      {isActive && (
-                        <motion.div
-                          layoutId="sidebarActive"
-                          className="absolute right-2 w-1.5 h-5 rounded-full bg-white shadow-[0_0_12px_#ffffff]"
-                        />
-                      )}
-                    </motion.button>
-                  );
-                })}
-              </div>
-            </aside>
-
-            {/* Workspace Display Container */}
-            <main className="flex-1 bg-transparent p-4 sm:p-6 overflow-hidden relative flex flex-col">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeTab}
-                  initial={{ opacity: 0, scale: 0.98 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.98 }}
-                  transition={{ duration: 0.2 }}
-                  className="h-full flex-1 overflow-hidden"
-                >
-                  {activeTab === 'chats' && (
-                    <ChatModule
-                      currentUser={user || { username: 'Guest' }}
-                      socket={socket}
-                      token={token}
-                      onSelectUser={(uId) => setSelectedUserId(uId)}
-                      onStartCall={(targetUser, callType) => {
-                        setCallData({ callType, isIncoming: false, targetUser });
-                        setIsCallOpen(true);
-                      }}
-                    />
-                  )}
-                  {activeTab === 'feed' && (
-                    <FeedModule
-                      currentUser={user || { username: 'Guest' }}
-                      token={token}
-                      onSelectUser={(uId) => setSelectedUserId(uId)}
-                    />
-                  )}
-                  {activeTab === 'reels' && (
-                    <ReelsModule
-                      currentUser={user || { username: 'Guest' }}
-                      token={token}
-                      onSelectUser={(uId) => setSelectedUserId(uId)}
-                    />
-                  )}
-                  {activeTab === 'map' && (
-                    <MapModule
-                      currentUser={user || { username: 'Guest' }}
-                      token={token}
-                    />
-                  )}
-                </motion.div>
-              </AnimatePresence>
-            </main>
+          {/* Workspace Display Container */}
+          <main className="flex-1 bg-transparent p-4 sm:p-6 overflow-hidden relative flex flex-col">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.2 }}
+                className="flex-1 h-full min-h-0 overflow-y-auto rounded-3xl bg-white/50 border border-white/80 dark:bg-slate-950/70 dark:border-slate-800 text-slate-950 dark:text-slate-100 shadow-2xl transition-all duration-200 p-2 sm:p-4"
+              >
+                {activeTab === 'chats' && (
+                  <ChatModule
+                    currentUser={user || { username: 'Guest' }}
+                    socket={socket}
+                    token={token}
+                    onSelectUser={(uId) => setSelectedUserId(uId)}
+                    onStartCall={(targetUser, callType) => {
+                      setCallData({ callType, isIncoming: false, targetUser });
+                      setIsCallOpen(true);
+                    }}
+                  />
+                )}
+                {activeTab === 'feed' && (
+                  <FeedModule
+                    currentUser={user || { username: 'Guest' }}
+                    token={token}
+                    onSelectUser={(uId) => setSelectedUserId(uId)}
+                  />
+                )}
+                {activeTab === 'reels' && (
+                  <ReelsModule
+                    currentUser={user || { username: 'Guest' }}
+                    token={token}
+                    onSelectUser={(uId) => setSelectedUserId(uId)}
+                  />
+                )}
+                {activeTab === 'map' && (
+                  <MapModule
+                    currentUser={user || { username: 'Guest' }}
+                    token={token}
+                  />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </main>
         </div>
       )}
 
@@ -433,7 +396,6 @@ export default function App() {
           onProfileUpdate={(updated) => setUser(updated)}
         />
       )}
-
       {user && (
         <SettingsModal
           isOpen={isSettingsOpen}
@@ -443,7 +405,6 @@ export default function App() {
           onUpdateUser={(updated) => setUser(updated)}
         />
       )}
-
       {user && (
         <FriendsModal
           isOpen={isFriendsOpen}
@@ -452,7 +413,6 @@ export default function App() {
           onSelectUser={(uId) => { setSelectedUserId(uId); setIsFriendsOpen(false); }}
         />
       )}
-
       {user && selectedUserId && (
         <UserProfileModal
           isOpen={Boolean(selectedUserId)}
@@ -465,14 +425,12 @@ export default function App() {
           }}
         />
       )}
-
       <CameraModal
         isOpen={isGlobalCameraOpen}
         onClose={() => setIsGlobalCameraOpen(false)}
         token={token}
         onCapture={(dataUrl) => console.log('Global photo captured:', dataUrl)}
       />
-
       <CallModal
         isOpen={isCallOpen}
         onClose={() => { setIsCallOpen(false); setCallData(null); }}
