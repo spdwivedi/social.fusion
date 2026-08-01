@@ -370,3 +370,27 @@ Date:   Sat Aug 1 11:37:05 2026 +0530
  8 files changed, 82 insertions(+), 18 deletions(-)
 
 ---
+
+### [2026-08-01 14:30:00] Commit on branch: **experiment/antigravity**
+commit fc84a4c2c520ebba6993de22e52839daadfc3486
+Author: spdwivedi <suryaprakashsep2001@gmail.com>
+Date:   Sat Aug 1 14:30:00 2026 +0530
+
+    fix(ui): enforce class-based dark mode strategy in tailwind to prevent OS dark mode media query overrides in light mode
+
+ Main/Antigravity/client/src/App.jsx                |  260 ++--
+ .../client/src/components/AdminDashboard.jsx       |  428 +++---
+ Main/Antigravity/client/src/components/Auth.jsx    | 1454 ++++++++++----------
+ .../client/src/components/ChatModule.jsx           |  204 ++-
+ .../client/src/components/CreatorDashboard.jsx     | 1078 +++++++--------
+ .../client/src/components/FeedModule.jsx           |  800 +++++------
+ Main/Antigravity/client/src/components/Navbar.jsx  |  565 ++++----
+ .../client/src/components/ReelsModule.jsx          |  956 ++++++-------
+ .../client/src/components/SettingsModal.jsx        | 1296 ++++++++---------
+ Main/Antigravity/client/src/index.css              |  213 ++-
+ Main/Antigravity/client/tailwind.config.js         |    1 +
+ Main/Antigravity/log_antigravity.md                |  208 +++
+ git_commit_log.md                                  |   19 +
+ 13 files changed, 3811 insertions(+), 3671 deletions(-)
+
+---

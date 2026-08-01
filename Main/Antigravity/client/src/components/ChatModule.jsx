@@ -324,13 +324,19 @@ export default function ChatModule({ currentUser, socket, token, onSelectUser, o
 
       {/* Main Active Message Viewport */}
       {activeChat ? (
-        <div className="flex-1 flex flex-col bg-transparent">
+        <div className={`flex-1 flex-col bg-transparent ${!activeChat ? "hidden md:flex" : "flex"}`}>
           {/* Chat Header */}
           <div className="h-16 px-6 flex items-center justify-between bg-white/30 dark:bg-slate-900/50 border-b border-white/60 dark:border-slate-800/60 backdrop-blur-xl text-slate-950 dark:text-slate-100">
             <div
               onClick={() => onSelectUser && onSelectUser(activeChat._id)}
               className="flex items-center gap-3 cursor-pointer group"
             >
+              <button 
+                onClick={() => setActiveChat(null)} 
+                className="md:hidden p-2 -ml-2 mr-1 rounded-xl bg-purple-500/10 text-slate-800 dark:text-slate-100 font-bold text-xs flex items-center gap-1"
+              >
+                ← Back
+              </button>
               <div className="relative">
                 <img
                   src={activeChat.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'}

@@ -347,7 +347,7 @@ export default function App() {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.98 }}
                 transition={{ duration: 0.2 }}
-                className="flex-1 h-full min-h-0 overflow-y-auto rounded-3xl bg-white/50 border border-white/80 dark:bg-slate-950/70 dark:border-slate-800 text-slate-950 dark:text-slate-100 shadow-2xl transition-all duration-200 p-2 sm:p-4"
+                className="flex-1 h-full min-h-0 overflow-y-auto rounded-3xl bg-white/50 border border-white/80 dark:bg-slate-950/70 dark:border-slate-800 text-slate-950 dark:text-slate-100 shadow-2xl transition-all duration-200 p-2 sm:p-6 pb-20 md:pb-6"
               >
                 {activeTab === 'chats' && (
                   <ChatModule
@@ -425,6 +425,37 @@ export default function App() {
           }}
         />
       )}
+      
+      {/* Floating Mobile Bottom Navigation Bar */}
+      {user && !guestMode && (
+        <nav className="fixed bottom-3 left-3 right-3 z-50 md:hidden bg-white/70 dark:bg-slate-900/90 backdrop-blur-2xl border border-white/80 dark:border-slate-800 rounded-2xl p-2 shadow-2xl flex items-center justify-around">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            const unreadCount = unreadTabs[item.id] || 0;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`relative flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition-all ${
+                  isActive
+                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold shadow-md'
+                    : 'text-slate-700 dark:text-slate-300'
+                }`}
+              >
+                <Icon className="w-5 h-5"/>
+                <span className="text-[10px] font-extrabold mt-0.5">{item.label}</span>
+                {unreadCount > 0 && !isActive && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      )}
+
       <CameraModal
         isOpen={isGlobalCameraOpen}
         onClose={() => setIsGlobalCameraOpen(false)}
