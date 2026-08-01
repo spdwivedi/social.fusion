@@ -66,61 +66,67 @@ export default function ChatModule({ currentUser, socket, token, onSelectUser, o
   }, [messages, isPeerTyping]);
 
   useEffect(() => {
-    if (socket) {
+    if (!socket) return;
+
+    if (typeof socket.setMaxListeners === 'function') {
+      socket.setMaxListeners(30);
+    }
+
+    const onReceiveMessage = (data) => {
+      if (activeChat && data.senderId === activeChat._id) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: Date.now(),
+            senderId: data.senderId,
+            text: data.content,
+            mediaUrl: data.mediaUrl,
+            isSnap: data.isSnap,
+            viewed: false,
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            status: 'delivered'
+          }
+        ]);
+        setIsPeerTyping(false);
+      }
+    };
+
+    const onUserTyping = ({ senderId }) => {
+      if (activeChat && senderId === activeChat._id) {
+        setIsPeerTyping(true);
+      }
+    };
+
+    const onUserStopTyping = ({ senderId }) => {
+      if (activeChat && senderId === activeChat._id) {
+        setIsPeerTyping(false);
+      }
+    };
+
+    const onUserStatusChange = ({ userId, status, lastSeen }) => {
+      setConversations((prev) =>
+        prev.map((c) => (c._id === userId ? { ...c, status, lastSeen } : c))
+      );
+      if (activeChat && activeChat._id === userId) {
+        setActiveChat((prev) => (prev ? { ...prev, status, lastSeen } : prev));
+      }
+    };
+
+    socket.on('receive_message', onReceiveMessage);
+    socket.on('user_typing', onUserTyping);
+    socket.on('user_stop_typing', onUserStopTyping);
+    socket.on('user_status_change', onUserStatusChange);
+
+    return () => {
       try {
-        if (typeof socket.setMaxListeners === 'function') {
-        socket.setMaxListeners(30);
-      }
-      const onReceiveMessage = (data) => {
-        if (activeChat && data.senderId === activeChat._id) {
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: Date.now(),
-              senderId: data.senderId,
-              text: data.content,
-              mediaUrl: data.mediaUrl,
-              isSnap: data.isSnap,
-              viewed: false,
-              time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              status: 'delivered'
-            }
-          ]);
-          setIsPeerTyping(false);
-        }
-      };
-      const onUserTyping = ({ senderId }) => {
-        if (activeChat && senderId === activeChat._id) {
-          setIsPeerTyping(true);
-        }
-      };
-      const onUserStopTyping = ({ senderId }) => {
-        if (activeChat && senderId === activeChat._id) {
-          setIsPeerTyping(false);
-        }
-      };
-      const onUserStatusChange = ({ userId, status, lastSeen }) => {
-        setConversations((prev) =>
-          prev.map((c) => (c._id === userId ? { ...c, status, lastSeen } : c))
-        );
-        if (activeChat && activeChat._id === userId) {
-          setActiveChat((prev) => (prev ? { ...prev, status, lastSeen } : prev));
-        }
-      };
-      socket.on('receive_message', onReceiveMessage);
-      socket.on('user_typing', onUserTyping);
-      socket.on('user_stop_typing', onUserStopTyping);
-      socket.on('user_status_change', onUserStatusChange);
-      } catch (err) {
-        console.error('ChatModule socket setup error:', err);
-      }
-      return () => {
         socket.off('receive_message', onReceiveMessage);
         socket.off('user_typing', onUserTyping);
         socket.off('user_stop_typing', onUserStopTyping);
         socket.off('user_status_change', onUserStatusChange);
-      };
-    }
+      } catch (e) {
+        console.warn("Chat socket cleanup warning:", e);
+      }
+    };
   }, [socket, activeChat]);
 
   const fetchConversations = async () => {
@@ -129,33 +135,44 @@ export default function ChatModule({ currentUser, socket, token, onSelectUser, o
       const res = await axios.get(`${API_URL}/messages/conversations`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setConversations(res.data || []);
-      if (res.data && res.data.length > 0 && !activeChat) {
-        setActiveChat(res.data[0]);
+      if (Array.isArray(res.data)) {
+        setConversations(res.data);
+        if (res.data.length > 0 && !activeChat) {
+          setActiveChat(res.data[0]);
+        }
+      } else {
+        setConversations([]);
       }
     } catch (err) {
-      console.error('Error fetching conversations:', err);
+      console.warn('Non-fatal error fetching conversations:', err);
+      setConversations([]);
     } finally {
       setLoading(false);
     }
   };
 
   const fetchMessageThread = async (targetUserId) => {
+    if (!targetUserId) return;
     try {
       const res = await axios.get(`${API_URL}/messages/${targetUserId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setMessages(
-        (res.data || []).map((m) => ({
-          id: m._id,
-          senderId: m.senderId,
-          text: m.content,
-          time: new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          status: m.status
-        }))
-      );
+      if (Array.isArray(res.data)) {
+        setMessages(
+          res.data.map((m) => ({
+            id: m._id || Date.now(),
+            senderId: m.senderId,
+            text: m.content || '',
+            time: m.timestamp ? new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+            status: m.status || 'sent'
+          }))
+        );
+      } else {
+        setMessages([]);
+      }
     } catch (err) {
-      console.error('Error fetching thread:', err);
+      console.warn('Non-fatal error fetching thread:', err);
+      setMessages([]); // Fail gracefully without crashing UI
     }
   };
 

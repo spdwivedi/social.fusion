@@ -93,48 +93,58 @@ export default function App() {
   }, [searchQuery, token]);
 
   useEffect(() => {
-    if (user && token) {
-      const newSocket = io(SOCKET_URL, {
-        auth: { userId: user._id }
-      });
-      try {
-        if (newSocket && typeof newSocket.setMaxListeners === 'function') {
-          newSocket.setMaxListeners(30);
-        }
-        newSocket.on('connect', () => setIsConnected(true));
-        newSocket.on('disconnect', () => setIsConnected(false));
-        newSocket.on('receive_message', () => {
-          if (activeTab !== 'chats') {
-            setUnreadTabs((prev) => ({ ...prev, chats: prev.chats + 1 }));
-          }
-        });
-        newSocket.on('receive_snap', () => {
-          if (activeTab !== 'chats') {
-            setUnreadTabs((prev) => ({ ...prev, chats: prev.chats + 1 }));
-          }
-        });
-        newSocket.on('incoming_call', ({ fromUserId, callerInfo, signalData, callType }) => {
-          setCallData({
-            callType: callType || 'video',
-            isIncoming: true,
-            targetUser: callerInfo || { _id: fromUserId, username: 'Incoming Caller' },
-            signalData
-          });
-          setIsCallOpen(true);
-        });
-      } catch (err) {
-        console.error('Socket setup error:', err);
+    if (!user || !token) return;
+
+    const newSocket = io(SOCKET_URL, {
+      auth: { userId: user._id }
+    });
+
+    if (typeof newSocket.setMaxListeners === 'function') {
+      newSocket.setMaxListeners(30);
+    }
+
+    const handleMessage = () => {
+      if (activeTab !== 'chats') {
+        setUnreadTabs((prev) => ({ ...prev, chats: prev.chats + 1 }));
       }
-      setSocket(newSocket);
-      return () => {
+    };
+
+    const handleSnap = () => {
+      if (activeTab !== 'chats') {
+        setUnreadTabs((prev) => ({ ...prev, chats: prev.chats + 1 }));
+      }
+    };
+
+    const handleIncomingCall = ({ fromUserId, callerInfo, signalData, callType }) => {
+      setCallData({
+        callType: callType || 'video',
+        isIncoming: true,
+        targetUser: callerInfo || { _id: fromUserId, username: 'Incoming Caller' },
+        signalData
+      });
+      setIsCallOpen(true);
+    };
+
+    newSocket.on('connect', () => setIsConnected(true));
+    newSocket.on('disconnect', () => setIsConnected(false));
+    newSocket.on('receive_message', handleMessage);
+    newSocket.on('receive_snap', handleSnap);
+    newSocket.on('incoming_call', handleIncomingCall);
+
+    setSocket(newSocket);
+
+    return () => {
+      try {
         newSocket.off('connect');
         newSocket.off('disconnect');
-        newSocket.off('receive_message');
-        newSocket.off('receive_snap');
-        newSocket.off('incoming_call');
+        newSocket.off('receive_message', handleMessage);
+        newSocket.off('receive_snap', handleSnap);
+        newSocket.off('incoming_call', handleIncomingCall);
         newSocket.disconnect();
-      };
-    }
+      } catch (e) {
+        console.warn("Socket cleanup warning:", e);
+      }
+    };
   }, [user, token, activeTab]);
 
   const fetchUserProfile = async (authToken) => {
