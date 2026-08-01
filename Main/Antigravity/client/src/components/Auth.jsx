@@ -495,6 +495,45 @@ export default function Auth({ onAuthSuccess }) {
 
               {mode === 'register' && (
                 <form onSubmit={handleRegisterSubmit} className="space-y-4">
+                  {(enableAdmin || enableCreator) && (
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-300 ml-1">Account Role Registration</label>
+                      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-950/60 border border-white/10 text-xs font-bold">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedRole('user')}
+                          className={`flex-1 py-1.5 rounded-lg transition-all ${
+                            selectedRole === 'user' ? 'bg-purple-600 text-white font-extrabold shadow' : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          👤 User
+                        </button>
+                        {enableAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRole('admin')}
+                            className={`flex-1 py-1.5 rounded-lg transition-all ${
+                              selectedRole === 'admin' ? 'bg-rose-600 text-white font-extrabold shadow' : 'text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            🛡️ Admin
+                          </button>
+                        )}
+                        {enableCreator && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRole('creator')}
+                            className={`flex-1 py-1.5 rounded-lg transition-all ${
+                              selectedRole === 'creator' ? 'bg-amber-500 text-slate-950 font-extrabold shadow' : 'text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            ⚡ Creator
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-300 ml-1">Full Name</label>
                     <input

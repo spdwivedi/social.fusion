@@ -266,3 +266,33 @@ Date:   Sat Aug 1 07:57:02 2026 +0530
  18 files changed, 66 insertions(+), 18 deletions(-)
 
 ---
+
+### [2026-08-01 09:02:59] Commit on branch: **experiment/antigravity**
+commit e72b02673ce2f03d94c02773e4c2172502b912ba
+Author: spdwivedi <suryaprakashsep2001@gmail.com>
+Date:   Sat Aug 1 09:02:59 2026 +0530
+
+    feat: implement dual-identifier OTP registration, settings contact linking, user discovery, and private social graph access guards
+
+ Main/Antigravity/client/src/App.jsx                | 237 ++++++----
+ Main/Antigravity/client/src/components/Auth.jsx    |  70 +--
+ .../client/src/components/CreatorDashboard.jsx     | 501 +++++++++++++++------
+ .../client/src/components/FriendsModal.jsx         | 116 ++++-
+ .../client/src/components/SettingsModal.jsx        | 109 ++++-
+ Main/Antigravity/log_antigravity.md                |  49 ++
+ .../server/controllers/authController.js           | 108 ++++-
+ .../server/controllers/creatorController.js        | 159 ++++++-
+ .../server/controllers/postController.js           |  30 +-
+ .../server/controllers/userController.js           | 232 +++++++++-
+ .../server/middleware/immunityMiddleware.js        |  22 +
+ .../server/middleware/privacyMiddleware.js         | 128 ++++++
+ Main/Antigravity/server/models/User.js             |   7 +-
+ Main/Antigravity/server/routes/adminRoutes.js      |   9 +-
+ Main/Antigravity/server/routes/authRoutes.js       |   7 +-
+ Main/Antigravity/server/routes/creatorRoutes.js    |  27 +-
+ Main/Antigravity/server/routes/messageRoutes.js    |   5 +-
+ Main/Antigravity/server/routes/userRoutes.js       |  10 +-
+ git_commit_log.md                                  |  29 ++
+ 19 files changed, 1528 insertions(+), 327 deletions(-)
+
+---

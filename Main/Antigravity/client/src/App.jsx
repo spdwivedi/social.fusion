@@ -345,7 +345,7 @@ export default function App() {
                       : 'text-amber-400 hover:text-amber-300'
                   }`}
                 >
-                  ⚡ Creator Telemetry
+                  ⚡ Creator Hub
                 </button>
               )}
             </div>

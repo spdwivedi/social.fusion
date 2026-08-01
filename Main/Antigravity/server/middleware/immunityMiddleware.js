@@ -8,7 +8,7 @@ const protectImmunity = async (req, res, next) => {
     const targetUser = await User.findById(targetUserId);
     if (targetUser && targetUser.role === 'supreme_creator') {
       return res.status(403).json({
-        message: 'Action denied: Target user possesses Supreme Creator immunity.'
+        message: 'Supreme Creator accounts possess absolute immunity and cannot be modified by any admin or creator account.'
       });
     }
 

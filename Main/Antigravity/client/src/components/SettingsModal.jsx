@@ -334,13 +334,13 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
 
                   <form onSubmit={handleUpgradeSupreme} className="p-4 glass-card rounded-2xl border border-amber-500/30 space-y-3">
                     <label className="block text-xs font-bold text-slate-300">
-                      Enter Supreme Creator Passcode
+                      Supreme Creator Passcode Upgrade
                     </label>
                     <input
                       type="password"
                       value={supremePasscode}
                       onChange={(e) => setSupremePasscode(e.target.value)}
-                      placeholder="Secret Passcode..."
+                      placeholder="SuryaCreatorSF1#8#2026"
                       className="w-full border rounded-xl py-2 px-3 text-xs font-mono font-bold bg-slate-900/60 border-white/10 text-white focus:outline-none focus:border-amber-400"
                     />
                     <motion.button

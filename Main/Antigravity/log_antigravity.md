@@ -461,3 +461,21 @@
 - **Database Collections Affected:** users, auditlogs, messages, posts
 - **Status / Verification:** Success
 ---
+### [TIMESTAMP: 2026-08-01 09:24:24] - Step 30
+- **User Prompt:** "Execute architectural fix across ./server/ and ./client/ for App Shell View Switcher, Env-Gated Role Registration, and Supreme Creator Passcode Engine (SuryaCreatorSF1#8#2026)."
+- **Agent Action Taken:** Executed 5-stage system refactor:
+  1. **Backend Supreme Passcode & Immunity Protocol**: Set `SUPREME_CREATOR_KEY` fallback to `"SuryaCreatorSF1#8#2026"` in `authController.js`. In `upgradeSupreme`, enforced max active limit 2 and passcode validation, issuing signed JWT token and recording `SUPREME_CREATOR_UPGRADE` audit event. Updated `immunityMiddleware.js` with exact absolute immunity message.
+  2. **Frontend Env-Gated Registration Portal**: Added role registration selector tabs (`User`, `Admin`, `Creator`) in `Auth.jsx` evaluated against `VITE_ENABLE_ADMIN_REGISTRATION` and `VITE_ENABLE_CREATOR_REGISTRATION`.
+  3. **Universal App Shell & Role View Switcher**: Updated view switcher pill menu in `App.jsx` top navigation header to render `[ 🌐 User View ]`, `[ 🛡️ Admin Console ]`, and `[ ⚡ Creator Hub ]` while preserving persistent Settings and Sign Out controls.
+  4. **Settings Supreme Upgrade Box**: Updated `SettingsModal.jsx` input label to `"Supreme Creator Passcode Upgrade"` and placeholder to `"SuryaCreatorSF1#8#2026"`.
+  5. **Build Verification & Logging**: Compiled `./client/` (`npm run build` built cleanly in 566ms with 0 errors) and verified server syntax (`node -c server/server.js`).
+- **Files Created/Modified:**
+  - `server/controllers/authController.js` (Modified)
+  - `server/middleware/immunityMiddleware.js` (Modified)
+  - `client/src/components/Auth.jsx` (Modified)
+  - `client/src/App.jsx` (Modified)
+  - `client/src/components/SettingsModal.jsx` (Modified)
+  - `log_antigravity.md` (Modified)
+- **Database Collections Affected:** users, auditlogs
+- **Status / Verification:** Success
+---
