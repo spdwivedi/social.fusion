@@ -37,6 +37,11 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
   const [systemStatus, setSystemStatus] = useState(null);
   const [loadingStatus, setLoadingStatus] = useState(false);
 
+  // Supreme Creator Upgrade state
+  const [supremeCount, setSupremeCount] = useState(0);
+  const [supremePasscode, setSupremePasscode] = useState('');
+  const [upgradingSupreme, setUpgradingSupreme] = useState(false);
+
   // Contact Method Link & OTP state
   const [contactType, setContactType] = useState('email');
   const [contactValue, setContactValue] = useState('');
@@ -46,10 +51,54 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
   const [loadingContact, setLoadingContact] = useState(false);
 
   useEffect(() => {
+    if (isOpen) {
+      fetchSupremeCount();
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
     if (isOpen && activeSection === 'status') {
       fetchSystemStatus();
     }
   }, [isOpen, activeSection]);
+
+  const fetchSupremeCount = async () => {
+    try {
+      const res = await axios.get(`${API_URL}/auth/supreme-count`);
+      setSupremeCount(res.data.count || 0);
+    } catch (err) {
+      console.error('Error fetching supreme count:', err);
+    }
+  };
+
+  const handleUpgradeSupreme = async (e) => {
+    e.preventDefault();
+    if (!supremePasscode.trim()) {
+      showToast('Please enter the Supreme Creator passcode');
+      return;
+    }
+    setUpgradingSupreme(true);
+    try {
+      const res = await axios.post(
+        `${API_URL}/auth/upgrade-supreme`,
+        { passcode: supremePasscode },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      showToast(res.data.message || 'Upgraded to Supreme Creator!', 'success');
+      if (res.data.token) {
+        localStorage.setItem('sf_token', res.data.token);
+      }
+      if (onUpdateUser && res.data.user) {
+        onUpdateUser(res.data.user);
+      }
+      setSupremePasscode('');
+      fetchSupremeCount();
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Supreme upgrade failed', 'error');
+    } finally {
+      setUpgradingSupreme(false);
+    }
+  };
 
   const fetchSystemStatus = async () => {
     setLoadingStatus(true);
@@ -88,8 +137,9 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
     }
     setLoadingContact(true);
     try {
+      const baseApi = API_URL.replace(/\/auth$/, '');
       const res = await axios.post(
-        `${API_URL}/auth/verify-contact/request`,
+        `${baseApi}/users/link-contact/request`,
         { type: contactType, value: contactValue },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -113,9 +163,10 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
     }
     setLoadingContact(true);
     try {
+      const baseApi = API_URL.replace(/\/auth$/, '');
       const res = await axios.post(
-        `${API_URL}/auth/verify-contact/confirm`,
-        { type: contactType, otp: otpCode },
+        `${baseApi}/users/link-contact/verify`,
+        { type: contactType, value: contactValue, otp: otpCode },
         { headers: { Authorization: `Bearer ${token}` } }
       );
       showToast(res.data.message || 'Contact method verified and linked!', 'success');
@@ -236,6 +287,21 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
                 <Activity className="w-4 h-4" /> Server & Status
               </motion.button>
 
+              {user?.role !== 'supreme_creator' && supremeCount < 2 && (
+                <motion.button
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.94 }}
+                  onClick={() => setActiveSection('supreme')}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all ${
+                    activeSection === 'supreme'
+                      ? 'bg-amber-500/30 text-amber-300 border border-amber-500/50 font-extrabold shadow-md'
+                      : 'text-amber-400/80 hover:bg-amber-500/10'
+                  }`}
+                >
+                  <Zap className="w-4 h-4 text-amber-400 animate-pulse" /> Supreme Upgrade
+                </motion.button>
+              )}
+
               <motion.button
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.94 }}
@@ -252,6 +318,43 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
 
             {/* Main Content Area */}
             <div className="flex-1 p-6 overflow-y-auto space-y-6">
+              {activeSection === 'supreme' && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <Zap className="w-6 h-6 text-amber-400 animate-bounce" />
+                    <div>
+                      <h4 className="font-extrabold text-sm text-amber-400 uppercase tracking-wider">
+                        Supreme Creator Upgrade
+                      </h4>
+                      <p className="text-[11px] text-slate-400 font-semibold">
+                        Gain full account immunity and master multi-cloud telemetry controls ({supremeCount}/2 active)
+                      </p>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleUpgradeSupreme} className="p-4 glass-card rounded-2xl border border-amber-500/30 space-y-3">
+                    <label className="block text-xs font-bold text-slate-300">
+                      Enter Supreme Creator Passcode
+                    </label>
+                    <input
+                      type="password"
+                      value={supremePasscode}
+                      onChange={(e) => setSupremePasscode(e.target.value)}
+                      placeholder="Secret Passcode..."
+                      className="w-full border rounded-xl py-2 px-3 text-xs font-mono font-bold bg-slate-900/60 border-white/10 text-white focus:outline-none focus:border-amber-400"
+                    />
+                    <motion.button
+                      whileHover={{ scale: 1.03 }}
+                      whileTap={{ scale: 0.94 }}
+                      type="submit"
+                      disabled={upgradingSupreme}
+                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 text-slate-950 font-extrabold text-xs shadow-lg shadow-amber-500/20"
+                    >
+                      {upgradingSupreme ? 'Verifying Immunity Passcode...' : '⚡ Unlock Supreme Immunity'}
+                    </motion.button>
+                  </form>
+                </div>
+              )}
               {activeSection === 'privacy' && (
                 <div className="space-y-4">
                   <h4 className="font-extrabold text-sm text-purple-400 uppercase tracking-wider">

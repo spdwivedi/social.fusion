@@ -2,6 +2,30 @@ const User = require('../models/User');
 const Post = require('../models/Post');
 const AuditLog = require('../models/AuditLog');
 
+const generateOTP = () => Math.floor(100000 + Math.log2(Math.pow(2, 29)) * Math.random() * 900000).toString().substring(0, 6);
+const { sendOTP, sendPhoneOTP } = require('../services/otpService');
+
+const formatUserProfile = (user) => ({
+  _id: user._id,
+  name: user.name || user.fullName || user.username,
+  username: user.username,
+  fullName: user.fullName || '',
+  email: user.email || '',
+  phoneNumber: user.phoneNumber || '',
+  isEmailVerified: user.isEmailVerified || false,
+  isPhoneVerified: user.isPhoneVerified || false,
+  role: user.role || 'user',
+  avatarUrl: user.avatarUrl,
+  bio: user.bio,
+  status: user.status,
+  twoFactorEnabled: user.twoFactorEnabled || false,
+  locationUpdateMode: user.locationUpdateMode || '5min',
+  isPrivate: user.isPrivate || false,
+  friends: user.friends || [],
+  following: user.following || [],
+  followers: user.followers || []
+});
+
 const searchUsers = async (req, res) => {
   try {
     const { q } = req.query;
@@ -11,6 +35,7 @@ const searchUsers = async (req, res) => {
 
     const regex = new RegExp(q.trim(), 'i');
     const currentUserId = req.user.id;
+    const currentUser = await User.findById(currentUserId).select('following followers');
 
     const users = await User.find({
       _id: { $ne: currentUserId },
@@ -21,10 +46,32 @@ const searchUsers = async (req, res) => {
         { phoneNumber: regex }
       ]
     })
-      .select('username fullName email phoneNumber avatarUrl bio status role lastSeen')
+      .select('username fullName email phoneNumber avatarUrl bio status role lastSeen followers following isPrivate')
       .limit(20);
 
-    res.json(users);
+    const formatted = users.map(u => {
+      const isFollowing = (currentUser?.following || []).some(id => id.toString() === u._id.toString());
+      const isFollowedBy = (u.following || []).some(id => id.toString() === currentUserId.toString());
+      const isMutual = isFollowing && isFollowedBy;
+      return {
+        _id: u._id,
+        username: u.username,
+        name: u.fullName || u.username,
+        email: u.email,
+        phoneNumber: u.phoneNumber,
+        avatarUrl: u.avatarUrl,
+        bio: u.bio,
+        status: u.status,
+        role: u.role,
+        lastSeen: u.lastSeen,
+        isPrivate: u.isPrivate || false,
+        isFollowing,
+        isFollowedBy,
+        isMutual
+      };
+    });
+
+    res.json(formatted);
   } catch (error) {
     console.error('Search Users Error:', error);
     res.status(500).json({ message: 'Failed to search users' });
@@ -400,10 +447,187 @@ const updateLocation = async (req, res) => {
   }
 };
 
+const followUser = async (req, res) => {
+  try {
+    const currentUserId = req.user.id;
+    const targetId = req.params.id || req.body.targetId;
+
+    if (!targetId || currentUserId === targetId.toString()) {
+      return res.status(400).json({ message: 'Invalid target user ID' });
+    }
+
+    const currentUser = await User.findById(currentUserId);
+    const targetUser = await User.findById(targetId);
+
+    if (!currentUser || !targetUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    if (!targetUser.followers.includes(currentUserId)) {
+      targetUser.followers.push(currentUserId);
+    }
+    if (!currentUser.following.includes(targetId)) {
+      currentUser.following.push(targetId);
+    }
+
+    await targetUser.save();
+    await currentUser.save();
+
+    res.json({
+      success: true,
+      message: `You are now following ${targetUser.username}`,
+      isFollowing: true,
+      followersCount: targetUser.followers.length
+    });
+  } catch (error) {
+    console.error('Follow User Error:', error);
+    res.status(500).json({ message: 'Failed to follow user' });
+  }
+};
+
+const unfollowUser = async (req, res) => {
+  try {
+    const currentUserId = req.user.id;
+    const targetId = req.params.id || req.body.targetId;
+
+    if (!targetId || currentUserId === targetId.toString()) {
+      return res.status(400).json({ message: 'Invalid target user ID' });
+    }
+
+    const currentUser = await User.findById(currentUserId);
+    const targetUser = await User.findById(targetId);
+
+    if (!currentUser || !targetUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    targetUser.followers = targetUser.followers.filter(id => id.toString() !== currentUserId.toString());
+    currentUser.following = currentUser.following.filter(id => id.toString() !== targetId.toString());
+
+    await targetUser.save();
+    await currentUser.save();
+
+    res.json({
+      success: true,
+      message: `Unfollowed ${targetUser.username}`,
+      isFollowing: false,
+      followersCount: targetUser.followers.length
+    });
+  } catch (error) {
+    console.error('Unfollow User Error:', error);
+    res.status(500).json({ message: 'Failed to unfollow user' });
+  }
+};
+
+const requestLinkContact = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { type, value } = req.body;
+
+    if (!type || !value || !value.trim()) {
+      return res.status(400).json({ message: 'Contact type (email or phone) and value are required' });
+    }
+
+    const cleanValue = value.trim();
+    const isEmail = type === 'email';
+
+    // Check duplicate
+    const existing = await User.findOne({
+      [isEmail ? 'email' : 'phoneNumber']: isEmail ? cleanValue.toLowerCase() : cleanValue,
+      _id: { $ne: userId }
+    });
+
+    if (existing) {
+      return res.status(400).json({ message: `${isEmail ? 'Email address' : 'Phone number'} is already registered to another account` });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const otp = generateOTP();
+    user.otpCode = otp;
+    user.otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    await user.save();
+
+    if (isEmail) {
+      await sendOTP(cleanValue, otp);
+    } else {
+      await sendPhoneOTP(cleanValue, otp);
+    }
+
+    res.json({
+      success: true,
+      requiresOTP: true,
+      devOTP: otp,
+      message: `6-digit verification code sent to ${cleanValue}`
+    });
+  } catch (err) {
+    console.error('Request Link Contact Error:', err);
+    res.status(500).json({ message: 'Failed to send contact verification code' });
+  }
+};
+
+const verifyLinkContact = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { type, value, otp } = req.body;
+
+    if (!type || !value || !otp) {
+      return res.status(400).json({ message: 'Type, value, and OTP code are required' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user || !user.otpCode || !user.otpExpiresAt) {
+      return res.status(400).json({ message: 'Invalid or expired OTP code' });
+    }
+
+    if (new Date() > user.otpExpiresAt) {
+      user.otpCode = undefined;
+      user.otpExpiresAt = undefined;
+      await user.save();
+      return res.status(400).json({ message: 'OTP code has expired' });
+    }
+
+    if (user.otpCode !== otp) {
+      return res.status(400).json({ message: 'Incorrect OTP code' });
+    }
+
+    user.otpCode = undefined;
+    user.otpExpiresAt = undefined;
+
+    const cleanValue = value.trim();
+    if (type === 'email') {
+      user.email = cleanValue.toLowerCase();
+      user.isEmailVerified = true;
+    } else {
+      user.phoneNumber = cleanValue;
+      user.isPhoneVerified = true;
+    }
+
+    await user.save();
+    await AuditLog.create({
+      eventType: 'auth_event',
+      userId: user._id,
+      payload: { action: 'contact_linked', type, value: cleanValue }
+    });
+
+    res.json({
+      success: true,
+      message: `New ${type === 'email' ? 'email' : 'phone number'} linked and verified successfully!`,
+      user: formatUserProfile(user)
+    });
+  } catch (err) {
+    console.error('Verify Link Contact Error:', err);
+    res.status(500).json({ message: 'Failed to verify contact method' });
+  }
+};
+
 module.exports = {
   searchUsers,
   getUserProfile,
   toggleFollow,
+  followUser,
+  unfollowUser,
   removeFriend,
   addFriend,
   getFriends,
@@ -413,5 +637,7 @@ module.exports = {
   blockUser,
   unblockUser,
   getBlockedUsers,
-  updateLocation
+  updateLocation,
+  requestLinkContact,
+  verifyLinkContact
 };

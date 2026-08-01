@@ -2,9 +2,10 @@ const express = require('express');
 const router = express.Router();
 const { getConversations, getMessageThread, sendMessage } = require('../controllers/messageController');
 const authMiddleware = require('../middleware/auth');
+const { canDirectMessage } = require('../middleware/privacyMiddleware');
 
 router.get('/conversations', authMiddleware, getConversations);
-router.get('/:targetUserId', authMiddleware, getMessageThread);
-router.post('/', authMiddleware, sendMessage);
+router.get('/:recipientId', authMiddleware, canDirectMessage, getMessageThread);
+router.post('/', authMiddleware, canDirectMessage, sendMessage);
 
 module.exports = router;

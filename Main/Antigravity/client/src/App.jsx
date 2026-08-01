@@ -56,6 +56,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [guestMode, setGuestMode] = useState(false);
   const [exploreData, setExploreData] = useState(null);
+  const [currentView, setCurrentView] = useState('user'); // 'user' | 'admin' | 'creator'
 
   const [activeTab, setActiveTab] = useState('chats');
   const [socket, setSocket] = useState(null);
@@ -311,6 +312,44 @@ export default function App() {
               Guest Preview Mode
             </span>
           )}
+
+          {/* Dynamic Navigation View Switcher Menu */}
+          {!guestMode && user && (user.role === 'admin' || user.role === 'creator' || user.role === 'supreme_creator') && (
+            <div className="flex items-center gap-1 p-1 rounded-2xl glass-panel border border-white/10 text-xs font-extrabold ml-4">
+              <button
+                onClick={() => setCurrentView('user')}
+                className={`px-3 py-1 rounded-xl transition-all ${
+                  currentView === 'user'
+                    ? 'bg-gradient-to-r from-rose-500 to-purple-600 text-white shadow-md'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                🌐 User View
+              </button>
+              <button
+                onClick={() => setCurrentView('admin')}
+                className={`px-3 py-1 rounded-xl transition-all ${
+                  currentView === 'admin'
+                    ? 'bg-gradient-to-r from-rose-500 to-purple-600 text-white shadow-md'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                🛡️ Admin Console
+              </button>
+              {(user.role === 'creator' || user.role === 'supreme_creator') && (
+                <button
+                  onClick={() => setCurrentView('creator')}
+                  className={`px-3 py-1 rounded-xl transition-all ${
+                    currentView === 'creator'
+                      ? 'bg-gradient-to-r from-amber-500 to-cyan-500 text-slate-950 font-black shadow-md'
+                      : 'text-amber-400 hover:text-amber-300'
+                  }`}
+                >
+                  ⚡ Creator Telemetry
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Global Search Bar */}
@@ -470,103 +509,115 @@ export default function App() {
 
       {/* Main Layout Area */}
       <div className="flex-1 flex overflow-hidden z-10">
-        {/* Navigation Sidebar */}
-        <aside className="w-64 p-4 flex flex-col justify-between hidden md:flex shrink-0 bg-white/35 dark:bg-slate-950/35 backdrop-blur-3xl border-r border-white/30 dark:border-white/10">
-          <div className="space-y-2">
-            <p className="px-3 text-[11px] font-extrabold uppercase tracking-wider text-purple-500 dark:text-purple-400 mb-2">
-              Social Modules
-            </p>
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              const unreadCount = unreadTabs[item.id] || 0;
+        {currentView === 'admin' ? (
+          <div className="flex-1 p-6 overflow-y-auto">
+            <AdminDashboard currentUser={user} token={token} onLogout={handleLogout} />
+          </div>
+        ) : currentView === 'creator' ? (
+          <div className="flex-1 p-6 overflow-y-auto">
+            <CreatorDashboard currentUser={user} token={token} onLogout={handleLogout} />
+          </div>
+        ) : (
+          <>
+            {/* Navigation Sidebar */}
+            <aside className="w-64 p-4 flex flex-col justify-between hidden md:flex shrink-0 bg-white/35 dark:bg-slate-950/35 backdrop-blur-3xl border-r border-white/30 dark:border-white/10">
+              <div className="space-y-2">
+                <p className="px-3 text-[11px] font-extrabold uppercase tracking-wider text-purple-500 dark:text-purple-400 mb-2">
+                  Social Modules
+                </p>
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  const unreadCount = unreadTabs[item.id] || 0;
 
-              return (
-                <motion.button
-                  key={item.id}
-                  whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
-                  whileTap={{ scale: 0.92 }}
-                  transition={{ type: "spring", stiffness: 600, damping: 28 }}
-                  onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-extrabold transition-all relative ${
-                    isActive
-                      ? 'bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white shadow-lg shadow-purple-500/30'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-purple-500/10 hover:text-purple-500'
-                  }`}
-                >
-                  <div className="flex items-center gap-3.5">
-                    <Icon className={`w-5 h-5 ${isActive ? 'text-white' : item.color}`} />
-                    <span>{item.label}</span>
-                  </div>
-
-                  {unreadCount > 0 && !isActive && (
-                    <motion.span
-                      animate={{ scale: [1, 1.25, 1], rotate: [0, -8, 8, 0] }}
-                      transition={{ duration: 0.4, type: "spring" }}
-                      className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold shadow-md animate-pulse"
+                  return (
+                    <motion.button
+                      key={item.id}
+                      whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+                      whileTap={{ scale: 0.92 }}
+                      transition={{ type: "spring", stiffness: 600, damping: 28 }}
+                      onClick={() => setActiveTab(item.id)}
+                      className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-extrabold transition-all relative ${
+                        isActive
+                          ? 'bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white shadow-lg shadow-purple-500/30'
+                          : 'text-slate-700 dark:text-slate-300 hover:bg-purple-500/10 hover:text-purple-500'
+                      }`}
                     >
-                      {unreadCount}
-                    </motion.span>
-                  )}
+                      <div className="flex items-center gap-3.5">
+                        <Icon className={`w-5 h-5 ${isActive ? 'text-white' : item.color}`} />
+                        <span>{item.label}</span>
+                      </div>
 
-                  {isActive && (
-                    <motion.div
-                      layoutId="sidebarActive"
-                      className="absolute right-2 w-1.5 h-5 rounded-full bg-white shadow-[0_0_12px_#ffffff]"
+                      {unreadCount > 0 && !isActive && (
+                        <motion.span
+                          animate={{ scale: [1, 1.25, 1], rotate: [0, -8, 8, 0] }}
+                          transition={{ duration: 0.4, type: "spring" }}
+                          className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold shadow-md animate-pulse"
+                        >
+                          {unreadCount}
+                        </motion.span>
+                      )}
+
+                      {isActive && (
+                        <motion.div
+                          layoutId="sidebarActive"
+                          className="absolute right-2 w-1.5 h-5 rounded-full bg-white shadow-[0_0_12px_#ffffff]"
+                        />
+                      )}
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </aside>
+
+            {/* Workspace Display Container */}
+            <main className="flex-1 bg-transparent p-4 sm:p-6 overflow-hidden relative flex flex-col">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeTab}
+                  initial={{ opacity: 0, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.2 }}
+                  className="h-full flex-1 overflow-hidden"
+                >
+                  {activeTab === 'chats' && (
+                    <ChatModule
+                      currentUser={user || { username: 'Guest' }}
+                      socket={socket}
+                      token={token}
+                      onSelectUser={(uId) => setSelectedUserId(uId)}
+                      onStartCall={(targetUser, callType) => {
+                        setCallData({ callType, isIncoming: false, targetUser });
+                        setIsCallOpen(true);
+                      }}
                     />
                   )}
-                </motion.button>
-              );
-            })}
-          </div>
-        </aside>
-
-        {/* Workspace Display Container */}
-        <main className="flex-1 bg-transparent p-4 sm:p-6 overflow-hidden relative flex flex-col">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.98 }}
-              transition={{ duration: 0.2 }}
-              className="h-full flex-1 overflow-hidden"
-            >
-              {activeTab === 'chats' && (
-                <ChatModule
-                  currentUser={user || { username: 'Guest' }}
-                  socket={socket}
-                  token={token}
-                  onSelectUser={(uId) => setSelectedUserId(uId)}
-                  onStartCall={(targetUser, callType) => {
-                    setCallData({ callType, isIncoming: false, targetUser });
-                    setIsCallOpen(true);
-                  }}
-                />
-              )}
-              {activeTab === 'feed' && (
-                <FeedModule
-                  currentUser={user || { username: 'Guest' }}
-                  token={token}
-                  onSelectUser={(uId) => setSelectedUserId(uId)}
-                />
-              )}
-              {activeTab === 'reels' && (
-                <ReelsModule
-                  currentUser={user || { username: 'Guest' }}
-                  token={token}
-                  onSelectUser={(uId) => setSelectedUserId(uId)}
-                />
-              )}
-              {activeTab === 'map' && (
-                <MapModule
-                  currentUser={user || { username: 'Guest' }}
-                  token={token}
-                />
-              )}
-            </motion.div>
-          </AnimatePresence>
-        </main>
+                  {activeTab === 'feed' && (
+                    <FeedModule
+                      currentUser={user || { username: 'Guest' }}
+                      token={token}
+                      onSelectUser={(uId) => setSelectedUserId(uId)}
+                    />
+                  )}
+                  {activeTab === 'reels' && (
+                    <ReelsModule
+                      currentUser={user || { username: 'Guest' }}
+                      token={token}
+                      onSelectUser={(uId) => setSelectedUserId(uId)}
+                    />
+                  )}
+                  {activeTab === 'map' && (
+                    <MapModule
+                      currentUser={user || { username: 'Guest' }}
+                      token={token}
+                    />
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </main>
+          </>
+        )}
       </div>
 
       {user && (

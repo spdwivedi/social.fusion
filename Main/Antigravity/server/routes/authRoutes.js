@@ -13,7 +13,9 @@ const {
   requestContactVerification,
   confirmContactVerification,
   toggle2FA,
-  updateProfile
+  updateProfile,
+  getSupremeCount,
+  upgradeSupreme
 } = require('../controllers/authController');
 const authMiddleware = require('../middleware/auth');
 const upload = require('../middleware/upload');
@@ -22,6 +24,9 @@ router.post('/register', register);
 router.post('/login', login);
 router.post('/verify-2fa', verify2FA);
 router.get('/me', authMiddleware, getMe);
+
+router.get('/supreme-count', getSupremeCount);
+router.post('/upgrade-supreme', authMiddleware, upgradeSupreme);
 
 router.post('/send-otp', sendOTP);
 router.post('/verify-otp', verifyOTP);

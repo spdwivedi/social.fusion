@@ -1,14 +1,26 @@
 const Post = require('../models/Post');
+const User = require('../models/User');
 const { uploadToR2 } = require('../config/r2Storage');
 
 const getPosts = async (req, res) => {
   try {
+    const currentUserId = req.user ? req.user.id : null;
+
     const posts = await Post.find()
-      .populate('authorId', 'username fullName avatarUrl role')
+      .populate('authorId', 'username fullName avatarUrl role isPrivate followers')
       .populate('comments.userId', 'username avatarUrl')
       .sort({ createdAt: -1 })
       .limit(50);
-    res.json(posts);
+
+    const visiblePosts = posts.filter(p => {
+      if (!p.authorId) return false;
+      if (!p.authorId.isPrivate) return true;
+      if (!currentUserId) return false;
+      if (p.authorId._id.toString() === currentUserId.toString()) return true;
+      return (p.authorId.followers || []).some(id => id.toString() === currentUserId.toString());
+    });
+
+    res.json(visiblePosts);
   } catch (error) {
     console.error('Get Posts Error:', error);
     res.status(500).json({ message: 'Failed to fetch posts' });
@@ -17,6 +29,8 @@ const getPosts = async (req, res) => {
 
 const getReels = async (req, res) => {
   try {
+    const currentUserId = req.user ? req.user.id : null;
+
     const reels = await Post.find({
       $or: [
         { isReel: true },
@@ -24,12 +38,20 @@ const getReels = async (req, res) => {
         { mediaUrls: { $exists: true, $not: { $size: 0 } } }
       ]
     })
-      .populate('authorId', 'username fullName avatarUrl role')
+      .populate('authorId', 'username fullName avatarUrl role isPrivate followers')
       .populate('comments.userId', 'username avatarUrl')
       .sort({ createdAt: -1 })
       .limit(50);
 
-    res.json(reels);
+    const visibleReels = reels.filter(r => {
+      if (!r.authorId) return false;
+      if (!r.authorId.isPrivate) return true;
+      if (!currentUserId) return false;
+      if (r.authorId._id.toString() === currentUserId.toString()) return true;
+      return (r.authorId.followers || []).some(id => id.toString() === currentUserId.toString());
+    });
+
+    res.json(visibleReels);
   } catch (error) {
     console.error('Get Reels Error:', error);
     res.status(500).json({ message: 'Failed to fetch reels' });

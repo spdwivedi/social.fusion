@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const AuditLog = require('../models/AuditLog');
 const authMiddleware = require('../middleware/auth');
+const { protectImmunity } = require('../middleware/immunityMiddleware');
 
 const ADMIN_SECRET = process.env.ADMIN_SECRET_KEY || 'admin_portal_override_passcode_99';
 
@@ -22,7 +23,7 @@ const adminAuth = async (req, res, next) => {
 
   if (req.user && req.user.id) {
     const user = await User.findById(req.user.id);
-    if (user && (user.role === 'admin' || user.role === 'creator')) {
+    if (user && (user.role === 'admin' || user.role === 'creator' || user.role === 'supreme_creator')) {
       return next();
     }
   }
@@ -41,7 +42,7 @@ router.get('/users', authMiddleware, adminAuth, async (req, res) => {
 });
 
 // Block User Account
-router.post('/users/:userId/block', authMiddleware, adminAuth, async (req, res) => {
+router.post('/users/:userId/block', authMiddleware, adminAuth, protectImmunity, async (req, res) => {
   try {
     const { userId } = req.params;
     const user = await User.findByIdAndUpdate(userId, { status: 'offline' }, { new: true });
@@ -57,7 +58,7 @@ router.post('/users/:userId/block', authMiddleware, adminAuth, async (req, res) 
 });
 
 // Unblock User Account
-router.post('/users/:userId/unblock', authMiddleware, adminAuth, async (req, res) => {
+router.post('/users/:userId/unblock', authMiddleware, adminAuth, protectImmunity, async (req, res) => {
   try {
     const { userId } = req.params;
     const user = await User.findById(userId);
@@ -73,7 +74,7 @@ router.post('/users/:userId/unblock', authMiddleware, adminAuth, async (req, res
 });
 
 // Delete User Account
-router.delete('/users/:userId', authMiddleware, adminAuth, async (req, res) => {
+router.delete('/users/:userId', authMiddleware, adminAuth, protectImmunity, async (req, res) => {
   try {
     const { userId } = req.params;
     await User.findByIdAndDelete(userId);

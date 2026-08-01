@@ -48,39 +48,40 @@ const createAudit = async (userId, action, req, payloadData = {}) => {
   }
 };
 
-// STAGE 1: Hardened Registration Controller with Explicit Duplication Errors & Resilient OTP
+// STAGE 1: Hardened Registration Controller with Flexible Dual-Identifier (Email or Phone) OTP
 const register = async (req, res) => {
   try {
     const { name, username, fullName, email, password, phoneNumber, role, devSecretPasscode } = req.body;
 
-    if (!username || !email || !password) {
-      return res.status(400).json({ message: 'Username, email, and password are required' });
+    if (!username || !password) {
+      return res.status(400).json({ message: 'Username and password are required' });
+    }
+
+    if (!email && !phoneNumber) {
+      return res.status(400).json({ message: 'Registration requires at least one contact method: Email or Phone Number' });
     }
 
     const cleanUsername = username.toLowerCase().trim();
-    const cleanEmail = email.toLowerCase().trim();
-    const cleanPhone = phoneNumber ? phoneNumber.trim() : '';
+    const cleanEmail = email && email.trim() ? email.toLowerCase().trim() : undefined;
+    const cleanPhone = phoneNumber && phoneNumber.trim() ? phoneNumber.trim() : undefined;
 
-    // Check duplicate username or email explicitly
-    const existingUser = await User.findOne({
-      $or: [
-        { email: cleanEmail },
-        { username: cleanUsername },
-        ...(cleanPhone ? [{ phoneNumber: cleanPhone }] : [])
-      ]
-    });
+    // Check duplicate username, email, or phone explicitly
+    const queryOr = [{ username: cleanUsername }];
+    if (cleanEmail) queryOr.push({ email: cleanEmail });
+    if (cleanPhone) queryOr.push({ phoneNumber: cleanPhone });
+
+    const existingUser = await User.findOne({ $or: queryOr });
 
     if (existingUser) {
       if (existingUser.username === cleanUsername) {
         return res.status(400).json({ message: 'Username is already taken' });
       }
-      if (existingUser.email === cleanEmail) {
-        return res.status(400).json({ message: 'Username or Email already registered' });
+      if (cleanEmail && existingUser.email === cleanEmail) {
+        return res.status(400).json({ message: 'Email address is already registered' });
       }
       if (cleanPhone && existingUser.phoneNumber === cleanPhone) {
         return res.status(400).json({ message: 'Phone number already associated with another account' });
       }
-      return res.status(400).json({ message: 'Username or Email already registered' });
     }
 
     let assignedRole = 'user';
@@ -113,18 +114,25 @@ const register = async (req, res) => {
     });
 
     await newUser.save();
-    await createAudit(newUser._id, 'USER_REGISTER', req, { role: assignedRole, email: cleanEmail });
+    await createAudit(newUser._id, 'USER_REGISTER', req, { role: assignedRole, email: cleanEmail, phoneNumber: cleanPhone });
 
-    // Send OTP via resilient service
-    const otpRes = await sendOTP(cleanEmail, otp);
+    const target = cleanEmail || cleanPhone;
+    const channel = cleanEmail ? 'email' : 'phone';
+
+    if (channel === 'phone') {
+      await sendPhoneOTP(cleanPhone, otp);
+    } else {
+      await sendOTP(cleanEmail, otp);
+    }
 
     res.status(201).json({
       success: true,
       requiresOTP: true,
-      message: 'Registration initiated! Please enter the 6-digit OTP code sent to your email/phone.',
-      target: cleanEmail,
+      channel,
+      target,
       devOTP: otp,
-      userId: newUser._id
+      userId: newUser._id,
+      message: `Registration initiated! Please enter the 6-digit OTP code sent to your ${channel === 'email' ? 'email' : 'phone'}.`
     });
   } catch (error) {
     console.error('Register Error:', error);
@@ -584,6 +592,57 @@ const updateProfile = async (req, res) => {
   }
 };
 
+const SUPREME_CREATOR_KEY = process.env.SUPREME_CREATOR_KEY || 'SUPREME_SECRET_2026';
+
+const getSupremeCount = async (req, res) => {
+  try {
+    const count = await User.countDocuments({ role: 'supreme_creator', isDeactivated: false });
+    res.json({ count, limit: 2 });
+  } catch (error) {
+    console.error('getSupremeCount Error:', error);
+    res.status(500).json({ message: 'Failed to fetch supreme count' });
+  }
+};
+
+const upgradeSupreme = async (req, res) => {
+  try {
+    const { passcode } = req.body;
+    if (!passcode) {
+      return res.status(400).json({ message: 'Passcode is required' });
+    }
+
+    const count = await User.countDocuments({ role: 'supreme_creator', isDeactivated: false });
+    if (count >= 2) {
+      return res.status(403).json({ message: 'Supreme Creator limit (2) reached' });
+    }
+
+    if (passcode !== SUPREME_CREATOR_KEY) {
+      return res.status(401).json({ message: 'Invalid Supreme Creator passcode' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    user.role = 'supreme_creator';
+    await user.save();
+
+    await createAudit(user._id, 'SUPREME_UPGRADE', req, { role: 'supreme_creator' });
+
+    const token = jwt.sign({ userId: user._id, role: user.role }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+
+    res.json({
+      message: 'Successfully upgraded to Supreme Creator! Immunity active.',
+      token,
+      user: formatUserProfile(user)
+    });
+  } catch (error) {
+    console.error('upgradeSupreme Error:', error);
+    res.status(500).json({ message: 'Failed to upgrade to Supreme Creator' });
+  }
+};
+
 module.exports = {
   register,
   login,
@@ -597,5 +656,8 @@ module.exports = {
   requestContactVerification,
   confirmContactVerification,
   toggle2FA,
-  updateProfile
+  updateProfile,
+  getSupremeCount,
+  upgradeSupreme
 };
+

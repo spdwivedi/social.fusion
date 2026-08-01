@@ -4,6 +4,8 @@ const {
   searchUsers,
   getUserProfile,
   toggleFollow,
+  followUser,
+  unfollowUser,
   removeFriend,
   addFriend,
   getFriends,
@@ -13,13 +15,19 @@ const {
   blockUser,
   unblockUser,
   getBlockedUsers,
-  updateLocation
+  updateLocation,
+  requestLinkContact,
+  verifyLinkContact
 } = require('../controllers/userController');
 const authMiddleware = require('../middleware/auth');
 
 router.get('/search', authMiddleware, searchUsers);
 router.get('/profile/:userId', authMiddleware, getUserProfile);
 router.post('/follow', authMiddleware, toggleFollow);
+router.post('/follow/:id', authMiddleware, followUser);
+router.post('/unfollow/:id', authMiddleware, unfollowUser);
+router.post('/link-contact/request', authMiddleware, requestLinkContact);
+router.post('/link-contact/verify', authMiddleware, verifyLinkContact);
 router.post('/remove-friend', authMiddleware, removeFriend);
 router.post('/add-friend', authMiddleware, addFriend);
 router.get('/friends', authMiddleware, getFriends);

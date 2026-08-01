@@ -412,3 +412,52 @@
 - **Database Collections Affected:** None
 - **Status / Verification:** Success
 ---
+### [TIMESTAMP: 2026-08-01 08:33:01] - Step 28
+- **User Prompt:** "Execute architectural overhaul: Unified Single Sign-In, Role View Switcher, Supreme Creator Immunity Protocol, and Multi-Cloud Telemetry Hub."
+- **Agent Action Taken:** Executed 4-stage architectural overhaul:
+  1. **Backend Immunity & Supreme Upgrade**: Updated `User.js` with `supreme_creator` role enum and `isDeactivated` field. Built `getSupremeCount` (`GET /api/auth/supreme-count`) and `upgradeSupreme` (`POST /api/auth/upgrade-supreme` with max limit 2 and passcode validation). Created `immunityMiddleware.js` protecting `supreme_creator` accounts against block, unblock, or delete actions with HTTP 403. Added R2 inventory, Google Drive cold backup list & trigger, server health metrics, and forensic recovery endpoints to `creatorController.js` and `creatorRoutes.js`.
+  2. **Frontend Unified Auth & View Switcher**: Purged multi-portal cards in `Auth.jsx` for a single unified Sign-In/Register card. Built dynamic Role View Switcher header menu in `App.jsx` (`User View` | `Admin Console` | `Creator Telemetry`). Added Supreme Creator Upgrade Box in `SettingsModal.jsx`.
+  3. **Creator Forensic Telemetry Dashboard**: Upgraded `<CreatorDashboard />` with 5 interactive tab panels (Live Active Sockets, R2 Media Explorer, Forensic Audit Recovery, GDrive Cold Backups, and OCI Server Health).
+  4. **Build Verification & Logging**: Compiled `./client/` (`npm run build` built cleanly in 640ms with 0 errors) and verified server syntax (`node -c server/server.js`).
+- **Files Created/Modified:**
+  - `server/models/User.js` (Modified)
+  - `server/controllers/authController.js` (Modified)
+  - `server/routes/authRoutes.js` (Modified)
+  - `server/middleware/immunityMiddleware.js` (Created)
+  - `server/routes/adminRoutes.js` (Modified)
+  - `server/controllers/creatorController.js` (Modified)
+  - `server/routes/creatorRoutes.js` (Modified)
+  - `client/src/components/Auth.jsx` (Modified)
+  - `client/src/App.jsx` (Modified)
+  - `client/src/components/SettingsModal.jsx` (Modified)
+  - `client/src/components/CreatorDashboard.jsx` (Modified)
+  - `log_antigravity.md` (Modified)
+- **Database Collections Affected:** users, auditlogs, messages, snaps, posts
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-08-01 08:56:56] - Step 29
+- **User Prompt:** "Implement enterprise Privacy Guard, Social Graph Engine, and Refined Dual-Identifier OTP Verification system across ./server/ and ./client/."
+- **Agent Action Taken:** Executed 5-stage system refactor:
+  1. **Dual-Identifier OTP Registration Flow**: Updated `User.js` schema (`email` and `phoneNumber` sparse optional fields). Refactored `register` in `authController.js` to accept Email OR Phone Number. Updated `Auth.jsx` form and submit handler to validate either Email or Phone, triggering specific 6-digit OTP modal (`Email OTP` or `Phone OTP`) and marking `isEmailVerified` or `isPhoneVerified`.
+  2. **Settings Secondary Identifier Linking**: Created `requestLinkContact` (`POST /api/users/link-contact/request`) and `verifyLinkContact` (`POST /api/users/link-contact/verify`) in `userController.js` & `userRoutes.js`. Updated `SettingsModal.jsx` to trigger contact OTP verification and update user state upon successful code confirmation.
+  3. **Social Graph & Discovery Engine**: Updated `searchUsers` (`GET /api/users/search?q=query`) to search across `username`, `fullName`, `email`, and `phoneNumber` and return mutual follow badges (`isFollowing`, `isFollowedBy`, `isMutual`). Implemented `followUser` (`POST /api/users/follow/:id`) and `unfollowUser` (`POST /api/users/unfollow/:id`). Added `Discovery` tab in `FriendsModal.jsx`.
+  4. **Account Privacy & Access Control Middleware**: Created `privacyMiddleware.js` enforcing:
+     - Content access (`canAccessContent`): Hides feed/reels/profile of private accounts (`isPrivate === true`) unless user is a follower.
+     - Direct messaging guard (`canDirectMessage`): Restricts messaging private accounts unless a Mutual Follow exists (returns HTTP 403 `"Mutual follow required to message this private account"`). Applied to `messageRoutes.js`.
+     - Location sharing guard (`canShareLocation`): Requires Mutual Follow for live GPS tracking.
+  5. **Build Verification & Logging**: Compiled `./client/` (`npm run build` built cleanly in 664ms with 0 errors) and verified server syntax (`node -c server/server.js`).
+- **Files Created/Modified:**
+  - `server/models/User.js` (Modified)
+  - `server/controllers/authController.js` (Modified)
+  - `client/src/components/Auth.jsx` (Modified)
+  - `server/middleware/privacyMiddleware.js` (Created)
+  - `server/controllers/userController.js` (Modified)
+  - `server/routes/userRoutes.js` (Modified)
+  - `server/routes/messageRoutes.js` (Modified)
+  - `server/controllers/postController.js` (Modified)
+  - `client/src/components/SettingsModal.jsx` (Modified)
+  - `client/src/components/FriendsModal.jsx` (Modified)
+  - `log_antigravity.md` (Modified)
+- **Database Collections Affected:** users, auditlogs, messages, posts
+- **Status / Verification:** Success
+---

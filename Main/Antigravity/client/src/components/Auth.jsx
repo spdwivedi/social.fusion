@@ -72,8 +72,12 @@ export default function Auth({ onAuthSuccess }) {
   // STAGE 2: Registration Submission & Resilient OTP Modal Trigger
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.username || !formData.email || !formData.password) {
-      showToast('Please fill in all required fields (username, email, and password)');
+    if (!formData.username || !formData.password) {
+      showToast('Please fill in username and password');
+      return;
+    }
+    if (!formData.email.trim() && !formData.phoneNumber.trim()) {
+      showToast('Registration requires at least one contact method: Email or Phone Number');
       return;
     }
     setLoading(true);
@@ -92,16 +96,18 @@ export default function Auth({ onAuthSuccess }) {
 
       if (res.data.requiresOTP) {
         const receivedOtp = res.data.devOTP || '';
+        const target = res.data.target || formData.email || formData.phoneNumber;
+        const channel = res.data.channel || (formData.email ? 'email' : 'phone');
+
         setPendingRegistration({
-          target: res.data.target || formData.email,
+          target,
+          channel,
           devOTP: receivedOtp
         });
         if (receivedOtp) {
           setFormData((prev) => ({ ...prev, otp: receivedOtp }));
-          showToast(`OTP Sent to ${formData.email}! Code: [${receivedOtp}] (Dev Mode)`, 'info');
-        } else {
-          showToast(res.data.message || 'OTP code sent to your email/phone!', 'success');
         }
+        showToast(res.data.message || `Enter 6-Digit ${channel === 'email' ? 'Email' : 'Phone'} OTP`, 'info');
       } else if (res.data.token && res.data.user) {
         showToast(`Registration successful! Welcome to Social Fusion`, 'success');
         setTimeout(() => onAuthSuccess(res.data.token, res.data.user), 800);
@@ -314,46 +320,12 @@ export default function Auth({ onAuthSuccess }) {
         </p>
       </div>
 
-      {/* Side-by-Side Auth Portals Grid */}
-      <div className="w-full max-w-5xl relative z-10 space-y-6">
-        {portalCards.length > 1 && !pendingRegistration && !twoFactorData && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {portalCards.map((card) => {
-              const Icon = card.icon;
-              const isSelected = selectedRole === card.role;
-              return (
-                <motion.div
-                  key={card.role}
-                  whileHover={{ scale: 1.03, filter: "brightness(1.15)" }}
-                  whileTap={{ scale: 0.94 }}
-                  onClick={() => setSelectedRole(card.role)}
-                  className={`cursor-pointer p-4 rounded-3xl border transition-all glass-panel flex flex-col justify-between ${
-                    isSelected
-                      ? 'border-purple-400 shadow-[0_0_30px_rgba(168,85,247,0.35)] bg-purple-950/40'
-                      : 'border-white/10 hover:border-white/20'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className={`p-2.5 rounded-2xl bg-gradient-to-br ${card.color} shadow-lg`}>
-                      <Icon className="w-5 h-5 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="font-extrabold text-sm text-white">{card.title}</h3>
-                      <p className="text-[10px] text-slate-400 font-semibold">{card.subtitle}</p>
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Main Auth Form Card */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          className="w-full max-w-md mx-auto glass-panel p-8 rounded-3xl border border-purple-500/20 shadow-2xl"
-        >
+      {/* Main Single Unified Auth Form Card */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        className="w-full max-w-md mx-auto relative z-10 glass-panel p-8 rounded-3xl border border-purple-500/20 shadow-2xl"
+      >
           {/* VIEW 1: Pending Registration OTP Modal View */}
           {pendingRegistration ? (
             <form onSubmit={handleVerifyRegistrationOTP} className="space-y-4">
@@ -549,20 +521,19 @@ export default function Auth({ onAuthSuccess }) {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300 ml-1">Email Address *</label>
+                    <label className="text-xs font-bold text-slate-300 ml-1">Email Address {formData.phoneNumber ? '(Optional)' : '*'}</label>
                     <input
                       type="email"
                       name="email"
                       value={formData.email}
                       onChange={handleChange}
                       placeholder="alex@example.com"
-                      required
                       className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300 ml-1">Phone Number (Optional)</label>
+                    <label className="text-xs font-bold text-slate-300 ml-1">Phone Number {formData.email ? '(Optional)' : '*'}</label>
                     <input
                       type="text"
                       name="phoneNumber"
@@ -705,7 +676,6 @@ export default function Auth({ onAuthSuccess }) {
             </>
           )}
         </motion.div>
-      </div>
     </div>
   );
 }

@@ -14,11 +14,51 @@ export default function FriendsModal({ isOpen, onClose, token, onSelectUser }) {
   const [blocked, setBlocked] = useState([]);
   const [loading, setLoading] = useState(false);
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+
   useEffect(() => {
     if (isOpen && token) {
       fetchData();
     }
   }, [isOpen, token, activeTab]);
+
+  const handleSearch = async (q) => {
+    setSearchQuery(q);
+    if (!q.trim()) {
+      setSearchResults([]);
+      return;
+    }
+    setSearching(true);
+    try {
+      const res = await axios.get(`${API_URL}/users/search?q=${encodeURIComponent(q.trim())}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setSearchResults(res.data || []);
+    } catch (err) {
+      console.error('Search error:', err);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const handleToggleFollow = async (targetId, currentIsFollowing) => {
+    try {
+      const endpoint = currentIsFollowing ? `/users/unfollow/${targetId}` : `/users/follow/${targetId}`;
+      const res = await axios.post(`${API_URL}${endpoint}`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      showToast(res.data.message || (currentIsFollowing ? 'Unfollowed user' : 'Following user'), 'success');
+      setSearchResults(prev => prev.map(u => u._id === targetId ? {
+        ...u,
+        isFollowing: !currentIsFollowing,
+        isMutual: !currentIsFollowing && u.isFollowedBy
+      } : u));
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to update follow status', 'error');
+    }
+  };
 
   const fetchData = async () => {
     setLoading(true);
@@ -150,6 +190,18 @@ export default function FriendsModal({ isOpen, onClose, token, onSelectUser }) {
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.96 }}
+              onClick={() => setActiveTab('discovery')}
+              className={`flex-1 py-3 transition-all border-b-2 ${
+                activeTab === 'discovery'
+                  ? 'border-purple-500 text-purple-400 bg-purple-500/10'
+                  : 'border-transparent text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              🔍 Discovery
+            </motion.button>
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.96 }}
               onClick={() => setActiveTab('requests')}
               className={`flex-1 py-3 transition-all border-b-2 ${
                 activeTab === 'requests'
@@ -157,7 +209,7 @@ export default function FriendsModal({ isOpen, onClose, token, onSelectUser }) {
                   : 'border-transparent text-slate-400 hover:text-slate-200'
               }`}
             >
-              Pending Requests ({requests.length})
+              Requests ({requests.length})
             </motion.button>
             <motion.button
               whileHover={{ scale: 1.02 }}
@@ -169,7 +221,7 @@ export default function FriendsModal({ isOpen, onClose, token, onSelectUser }) {
                   : 'border-transparent text-slate-400 hover:text-slate-200'
               }`}
             >
-              My Friends ({friends.length})
+              Friends ({friends.length})
             </motion.button>
             <motion.button
               whileHover={{ scale: 1.02 }}
@@ -187,7 +239,65 @@ export default function FriendsModal({ isOpen, onClose, token, onSelectUser }) {
 
           {/* Body List */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
-            {loading ? (
+            {activeTab === 'discovery' ? (
+              <div className="space-y-3">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => handleSearch(e.target.value)}
+                  placeholder="Search by username, email, or phone..."
+                  className="w-full bg-slate-900 border border-purple-500/30 rounded-xl py-2 px-3 text-xs font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                />
+                {searching ? (
+                  <p className="text-center text-xs text-slate-400 py-4 font-bold">Searching users...</p>
+                ) : searchResults.length === 0 ? (
+                  <p className="text-center text-xs text-slate-500 py-6 font-bold">
+                    {searchQuery ? 'No matching users found' : 'Type a username, email, or phone to discover users'}
+                  </p>
+                ) : (
+                  searchResults.map((u) => (
+                    <div key={u._id} className="flex items-center justify-between p-3 rounded-2xl glass-card border border-purple-500/20">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={u.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'}
+                          alt={u.username}
+                          className="w-9 h-9 rounded-full object-cover border border-purple-500/30"
+                        />
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <p className="font-extrabold text-xs text-white">{u.name}</p>
+                            <span className="text-[10px] text-purple-400 font-mono">@{u.username}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            {u.isMutual ? (
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-extrabold">⚡ Mutual Follow</span>
+                            ) : u.isFollowing ? (
+                              <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-[9px] font-extrabold">Following</span>
+                            ) : u.isFollowedBy ? (
+                              <span className="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-[9px] font-extrabold">Follows You</span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[9px] font-bold">Not Following</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.93 }}
+                        onClick={() => handleToggleFollow(u._id, u.isFollowing)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
+                          u.isFollowing
+                            ? 'bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/30'
+                            : 'bg-purple-600 hover:bg-purple-500 text-white shadow-md'
+                        }`}
+                      >
+                        {u.isFollowing ? 'Unfollow' : 'Follow'}
+                      </motion.button>
+                    </div>
+                  ))
+                )}
+              </div>
+            ) : loading ? (
               <p className="text-center text-xs text-slate-400 py-8 font-bold">Loading...</p>
             ) : activeTab === 'requests' ? (
               requests.length === 0 ? (

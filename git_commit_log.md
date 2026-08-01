@@ -237,3 +237,32 @@ Date:   Sat Aug 1 07:38:16 2026 +0530
  10 files changed, 675 insertions(+), 189 deletions(-)
 
 ---
+
+### [2026-08-01 07:57:02] Commit on branch: **experiment/antigravity**
+commit 3528973536ae1b2b1189ad71d4ff829fe142fdf1
+Author: spdwivedi <suryaprakashsep2001@gmail.com>
+Date:   Sat Aug 1 07:57:02 2026 +0530
+
+    fix(client): purge hardcoded localhost API endpoints in favor of production domain fallback
+
+ Main/Antigravity/client/src/App.jsx                |  4 ++--
+ .../client/src/components/AdminDashboard.jsx       |  2 +-
+ Main/Antigravity/client/src/components/Auth.jsx    |  2 +-
+ .../client/src/components/CameraModal.jsx          |  2 +-
+ .../client/src/components/ChatModule.jsx           |  2 +-
+ .../client/src/components/CreatorDashboard.jsx     |  2 +-
+ .../client/src/components/FeedModule.jsx           |  4 ++--
+ .../client/src/components/FriendsModal.jsx         |  2 +-
+ .../client/src/components/MapModule.jsx            |  2 +-
+ .../client/src/components/NotificationCenter.jsx   |  2 +-
+ .../client/src/components/ProfileModal.jsx         |  2 +-
+ .../client/src/components/ReelsModule.jsx          |  4 ++--
+ .../client/src/components/SettingsModal.jsx        |  2 +-
+ .../client/src/components/SnapModule.jsx           |  2 +-
+ .../client/src/components/UserProfileModal.jsx     |  2 +-
+ Main/Antigravity/client/src/config/api.js          |  3 +++
+ Main/Antigravity/log_antigravity.md                | 24 ++++++++++++++++++++++
+ git_commit_log.md                                  | 21 +++++++++++++++++++
+ 18 files changed, 66 insertions(+), 18 deletions(-)
+
+---
