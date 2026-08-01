@@ -14,7 +14,8 @@ import {
  Check, 
  Flame,
  Link as LinkIcon,
- Video as VideoIcon
+ Video as VideoIcon,
+ Trash2
 } from 'lucide-react';
 import axios from 'axios';
 import { useToast } from '../context/ToastContext';
@@ -149,6 +150,19 @@ export default function ReelsModule({ currentUser, token, onSelectUser }) {
  navigator.clipboard.writeText(`${window.location.origin}/reel/${reelId}`);
  showToast('Reel link copied to clipboard!', 'info');
  };
+
+ const handleDeleteReel = async (reelId) => {
+    if (!window.confirm('Are you sure you want to delete this Reel?')) return;
+    try {
+      await axios.delete(`${API_URL}/posts/${reelId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setReels((prev) => prev.filter(r => r._id !== reelId));
+      showToast('Reel deleted', 'success');
+    } catch (err) {
+      showToast('Failed to delete Reel', 'error');
+    }
+  };
 
  const handlePostReelSubmit = async (e) => {
  e.preventDefault();
@@ -351,6 +365,20 @@ export default function ReelsModule({ currentUser, token, onSelectUser }) {
  >
  <Share2 className="w-6 h-6"/>
  </motion.button>
+                
+                {/* Delete Reel Button for Author/Admin */}
+                {((currentUser && author._id === currentUser._id) || currentUser?.role === 'admin') && (
+                  <motion.button
+                    whileHover={{ scale: 1.15 }}
+                    whileTap={{ scale: 0.9 }}
+                    transition={{ type: 'spring', stiffness: 450, damping: 22 }}
+                    onClick={() => handleDeleteReel(reel._id)}
+                    className="p-3 rounded-full border border-white/20 text-rose-500 hover: backdrop-blur-xl shadow-[0_0_15px_rgba(244,63,94,0.35)]"
+                    title="Delete Reel"
+                  >
+                    <Trash2 className="w-6 h-6"/>
+                  </motion.button>
+                )}
  </div>
 
  {/* Comment Drawer Overlay */}

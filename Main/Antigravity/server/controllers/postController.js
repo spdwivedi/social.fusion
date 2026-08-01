@@ -153,10 +153,89 @@ const addComment = async (req, res) => {
   }
 };
 
+const editPost = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { id } = req.params;
+    const { content } = req.body;
+
+    const post = await Post.findById(id);
+    if (!post) return res.status(404).json({ message: 'Post not found' });
+
+    if (post.authorId.toString() !== userId.toString() && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Unauthorized to edit this post' });
+    }
+
+    if (content !== undefined) post.content = content;
+    await post.save();
+
+    res.status(200).json(post);
+  } catch (error) {
+    console.error('Edit Post Error:', error);
+    res.status(500).json({ message: 'Failed to edit post' });
+  }
+};
+
+const deletePost = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { id } = req.params;
+
+    const post = await Post.findById(id);
+    if (!post) return res.status(404).json({ message: 'Post not found' });
+
+    if (post.authorId.toString() !== userId.toString() && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Unauthorized to delete this post' });
+    }
+
+    await Post.findByIdAndDelete(id);
+
+    await AuditLog.create({
+      eventType: 'post_deleted',
+      action: 'DELETE_POST',
+      userId: userId,
+      payloadData: { postId: id }
+    });
+
+    res.status(200).json({ message: 'Post deleted successfully', deletedId: id });
+  } catch (error) {
+    console.error('Delete Post Error:', error);
+    res.status(500).json({ message: 'Failed to delete post' });
+  }
+};
+
+const deleteComment = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { postId, commentId } = req.params;
+
+    const post = await Post.findById(postId);
+    if (!post) return res.status(404).json({ message: 'Post not found' });
+
+    const comment = post.comments.id(commentId);
+    if (!comment) return res.status(404).json({ message: 'Comment not found' });
+
+    if (comment.userId.toString() !== userId.toString() && post.authorId.toString() !== userId.toString() && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Unauthorized to delete this comment' });
+    }
+
+    comment.deleteOne();
+    await post.save();
+
+    res.status(200).json(post);
+  } catch (error) {
+    console.error('Delete Comment Error:', error);
+    res.status(500).json({ message: 'Failed to delete comment' });
+  }
+};
+
 module.exports = {
   getPosts,
   getReels,
   createPost,
   toggleLike,
-  addComment
+  addComment,
+  editPost,
+  deletePost,
+  deleteComment
 };

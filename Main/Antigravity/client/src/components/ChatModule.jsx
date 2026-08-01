@@ -13,7 +13,8 @@ import {
   Flame,
   EyeOff,
   MessageSquare,
-  CheckCheck
+  CheckCheck,
+  Trash2
 } from 'lucide-react';
 import axios from 'axios';
 import CameraModal from './CameraModal';
@@ -66,14 +67,11 @@ export default function ChatModule({ currentUser, socket, token, onSelectUser, o
   }, [messages, isPeerTyping]);
 
   useEffect(() => {
-    if (!socket) return;
-
-    if (typeof socket.setMaxListeners === 'function') {
-      socket.setMaxListeners(30);
-    }
-
+    if (!token) return;
+    fetchConversations();
+    
     const onReceiveMessage = (data) => {
-      if (activeChat && data.senderId === activeChat._id) {
+      if (activeChat && (data.senderId === activeChat._id || data.recipientId === activeChat._id)) {
         setMessages((prev) => [
           ...prev,
           {
@@ -103,6 +101,10 @@ export default function ChatModule({ currentUser, socket, token, onSelectUser, o
       }
     };
 
+    const onMessageDeleted = ({ messageId }) => {
+      setMessages((prev) => prev.filter(m => m.id !== messageId && m._id !== messageId));
+    };
+
     const onUserStatusChange = ({ userId, status, lastSeen }) => {
       setConversations((prev) =>
         prev.map((c) => (c._id === userId ? { ...c, status, lastSeen } : c))
@@ -112,19 +114,25 @@ export default function ChatModule({ currentUser, socket, token, onSelectUser, o
       }
     };
 
-    socket.on('receive_message', onReceiveMessage);
-    socket.on('user_typing', onUserTyping);
-    socket.on('user_stop_typing', onUserStopTyping);
-    socket.on('user_status_change', onUserStatusChange);
+    if (socket) {
+      socket.on('receive_message', onReceiveMessage);
+      socket.on('user_typing', onUserTyping);
+      socket.on('user_stop_typing', onUserStopTyping);
+      socket.on('message_deleted', onMessageDeleted);
+      socket.on('user_status_change', onUserStatusChange);
+    }
 
     return () => {
-      try {
-        socket.off('receive_message', onReceiveMessage);
-        socket.off('user_typing', onUserTyping);
-        socket.off('user_stop_typing', onUserStopTyping);
-        socket.off('user_status_change', onUserStatusChange);
-      } catch (e) {
-        console.warn("Chat socket cleanup warning:", e);
+      if (socket) {
+        try {
+          socket.off('receive_message', onReceiveMessage);
+          socket.off('user_typing', onUserTyping);
+          socket.off('user_stop_typing', onUserStopTyping);
+          socket.off('message_deleted', onMessageDeleted);
+          socket.off('user_status_change', onUserStatusChange);
+        } catch (e) {
+          console.warn("Chat socket cleanup warning:", e);
+        }
       }
     };
   }, [socket, activeChat]);
@@ -232,6 +240,22 @@ export default function ChatModule({ currentUser, socket, token, onSelectUser, o
       }
     } catch (err) {
       showToast('Failed to send message', 'error');
+    }
+  };
+
+  const handleDeleteMessage = async (messageId) => {
+    if (!messageId) return;
+    try {
+      await axios.delete(`${API_URL}/messages/${messageId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setMessages((prev) => prev.filter(m => m.id !== messageId && m._id !== messageId));
+      if (socket && activeChat) {
+        socket.emit('delete_message', { messageId, recipientId: activeChat._id });
+      }
+      showToast('Message unsent successfully');
+    } catch (error) {
+      showToast('Failed to unsend message', 'error');
     }
   };
 
@@ -482,7 +506,12 @@ export default function ChatModule({ currentUser, socket, token, onSelectUser, o
                         />
                       )}
                       {msg.text && <p className="leading-relaxed">{msg.text}</p>}
-                      <div className="flex items-center justify-end gap-1 text-[10px] opacity-80 mt-1">
+                      <div className="flex items-center justify-end gap-1.5 text-[10px] opacity-80 mt-1">
+                        {isMe && (
+                          <button onClick={() => handleDeleteMessage(msg.id || msg._id)} className="hover:text-rose-300 transition-colors mr-1" title="Unsend Message">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <span>{msg.time}</span>
                         {isMe && <CheckCheck className="w-3.5 h-3.5 text-cyan-200"/>}
                       </div>

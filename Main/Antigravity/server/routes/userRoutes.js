@@ -17,7 +17,8 @@ const {
   getBlockedUsers,
   updateLocation,
   requestLinkContact,
-  verifyLinkContact
+  verifyLinkContact,
+  deleteAccount
 } = require('../controllers/userController');
 const authMiddleware = require('../middleware/auth');
 
@@ -38,5 +39,6 @@ router.post('/block-user', authMiddleware, blockUser);
 router.post('/unblock-user', authMiddleware, unblockUser);
 router.get('/blocked', authMiddleware, getBlockedUsers);
 router.post('/location', authMiddleware, updateLocation);
+router.delete('/me', authMiddleware, deleteAccount);
 
 module.exports = router;

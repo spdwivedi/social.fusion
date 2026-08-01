@@ -134,6 +134,17 @@ io.on('connection', async (socket) => {
     });
   });
 
+  // Deletion Real-Time Sync
+  socket.on('delete_message', ({ messageId, recipientId }) => {
+    if (recipientId) {
+      io.to(recipientId.toString()).emit('message_deleted', { messageId });
+    }
+  });
+
+  socket.on('delete_post', ({ postId }) => {
+    io.emit('post_deleted', { postId });
+  });
+
   socket.on('disconnect', async () => {
     console.log(`Socket disconnected: ${socket.id}, User ID: ${socket.userId}`);
     if (socket.userId && mongoose.Types.ObjectId.isValid(socket.userId)) {

@@ -11,7 +11,9 @@ import {
  User, 
  MoreHorizontal,
   X, 
- Newspaper 
+  Newspaper,
+  Trash2,
+  Edit3
 } from 'lucide-react';
 import axios from 'axios';
 import CameraModal from './CameraModal';
@@ -19,9 +21,9 @@ import { useToast } from '../context/ToastContext';
 
 const API_URL = `${import.meta.env.VITE_API_URL || 'https://api-social-fusion.spdwivedi.me'}/api`;
 
-export default function FeedModule({ currentUser, token, onSelectUser }) {
- const { showToast } = useToast();
- const [posts, setPosts] = useState([]);
+ export default function FeedModule({ currentUser, token, onSelectUser, socket }) {
+  const { showToast } = useToast();
+  const [posts, setPosts] = useState([]);
  const [newPostText, setNewPostText] = useState('');
  const [postMedia, setPostMedia] = useState(null);
  const [postFile, setPostFile] = useState(null);
@@ -121,31 +123,89 @@ export default function FeedModule({ currentUser, token, onSelectUser }) {
  setTimeout(() => setHeartAnimPostId(null), 1000);
  };
 
- const handleAddComment = async (postId) => {
- const text = commentInputs[postId];
- if (!text || !text.trim()) return;
+  const handleAddComment = async (postId) => {
+  const text = commentInputs[postId];
+  if (!text || !text.trim()) return;
 
- if (!token) {
- showToast('Please sign in to comment', 'info');
- return;
- }
+  if (!token) {
+  showToast('Please sign in to comment', 'info');
+  return;
+  }
 
- try {
- const res = await axios.post(
- `${API_URL}/posts/${postId}/comment`,
- { text: text.trim() },
- { headers: { Authorization: `Bearer ${token}` } }
- );
+  try {
+  const res = await axios.post(
+  `${API_URL}/posts/${postId}/comment`,
+  { text: text.trim() },
+  { headers: { Authorization: `Bearer ${token}` } }
+  );
 
- setPosts((prev) => prev.map((p) => (p._id === postId ? res.data : p)));
- setCommentInputs({ ...commentInputs, [postId]: '' });
- showToast('Comment added!');
- } catch (err) {
- showToast('Failed to add comment', 'error');
- }
- };
+  setPosts((prev) => prev.map((p) => (p._id === postId ? res.data : p)));
+  if (activePostDetail && activePostDetail._id === postId) {
+    setActivePostDetail(res.data);
+  }
+  setCommentInputs({ ...commentInputs, [postId]: '' });
+  showToast('Comment added!');
+  } catch (err) {
+  showToast('Failed to add comment', 'error');
+  }
+  };
 
- const handleShare = (postId) => {
+  const handleDeletePost = async (postId) => {
+    if (!window.confirm('Are you sure you want to delete this post?')) return;
+    try {
+      await axios.delete(`${API_URL}/posts/${postId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setPosts((prev) => prev.filter(p => p._id !== postId));
+      if (activePostDetail && activePostDetail._id === postId) setActivePostDetail(null);
+      if (socket) socket.emit('delete_post', { postId });
+      showToast('Post deleted', 'success');
+    } catch (err) {
+      showToast('Failed to delete post', 'error');
+    }
+  };
+
+  const handleEditPost = async (postId, oldContent) => {
+    const newContent = window.prompt('Edit post caption:', oldContent);
+    if (newContent === null || newContent.trim() === oldContent) return;
+    try {
+      const res = await axios.put(`${API_URL}/posts/${postId}`, { content: newContent.trim() }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setPosts((prev) => prev.map(p => p._id === postId ? res.data : p));
+      if (activePostDetail && activePostDetail._id === postId) setActivePostDetail(res.data);
+      showToast('Post updated', 'success');
+    } catch (err) {
+      showToast('Failed to edit post', 'error');
+    }
+  };
+
+  const handleDeleteComment = async (postId, commentId) => {
+    try {
+      const res = await axios.delete(`${API_URL}/posts/${postId}/comment/${commentId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setPosts((prev) => prev.map(p => p._id === postId ? res.data : p));
+      if (activePostDetail && activePostDetail._id === postId) setActivePostDetail(res.data);
+      showToast('Comment deleted', 'success');
+    } catch (err) {
+      showToast('Failed to delete comment', 'error');
+    }
+  };
+
+  useEffect(() => {
+    if (socket) {
+      socket.on('post_deleted', ({ postId }) => {
+        setPosts((prev) => prev.filter(p => p._id !== postId));
+        if (activePostDetail && activePostDetail._id === postId) setActivePostDetail(null);
+      });
+    }
+    return () => {
+      if (socket) socket.off('post_deleted');
+    };
+  }, [socket, activePostDetail]);
+
+  const handleShare = (postId) => {
  navigator.clipboard.writeText(`${window.location.origin}/post/${postId}`);
  showToast('Post link copied to clipboard!', 'info');
  };
@@ -284,9 +344,16 @@ export default function FeedModule({ currentUser, token, onSelectUser }) {
  </p>
  </div>
  </div>
- <button className="text-slate-400 hover:text-slate-950 dark:hover:text-white p-1 transition-colors">
- <MoreHorizontal className="w-5 h-5"/>
- </button>
+ {((currentUser && author._id === currentUser._id) || currentUser?.role === 'admin') && (
+   <div className="flex items-center gap-2">
+     <button onClick={(e) => { e.stopPropagation(); handleEditPost(post._id, post.content); }} className="text-slate-400 hover:text-cyan-500 p-1 transition-colors" title="Edit Post">
+       <Edit3 className="w-4 h-4"/>
+     </button>
+     <button onClick={(e) => { e.stopPropagation(); handleDeletePost(post._id); }} className="text-slate-400 hover:text-rose-500 p-1 transition-colors" title="Delete Post">
+       <Trash2 className="w-4 h-4"/>
+     </button>
+   </div>
+ )}
  </div>
 
  {/* Post Content */}
@@ -418,9 +485,22 @@ export default function FeedModule({ currentUser, token, onSelectUser }) {
                       <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-800 shrink-0 overflow-hidden">
                         <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80" className="w-full h-full object-cover"/>
                       </div>
-                      <div className="bg-slate-100 dark:bg-slate-800 p-2.5 rounded-2xl rounded-tl-none">
-                        <span className="font-extrabold text-xs text-slate-900 dark:text-white mr-2">{c.userId?.username || 'User'}</span>
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">{c.text}</span>
+                      <div className="bg-slate-100 dark:bg-slate-800 p-2.5 rounded-2xl rounded-tl-none group relative w-full">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <span className="font-extrabold text-xs text-slate-900 dark:text-white mr-2">{c.userId?.username || 'User'}</span>
+                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">{c.text}</span>
+                          </div>
+                          {((currentUser && c.userId?._id === currentUser._id) || (currentUser && activePostDetail.authorId?._id === currentUser._id) || currentUser?.role === 'admin') && (
+                            <button 
+                              onClick={() => handleDeleteComment(activePostDetail._id, c._id)}
+                              className="opacity-0 group-hover:opacity-100 text-rose-500 hover:text-rose-600 transition-opacity p-1"
+                              title="Delete Comment"
+                            >
+                              <Trash2 className="w-3.5 h-3.5"/>
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   ))}

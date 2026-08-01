@@ -116,22 +116,36 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
  }
  };
 
- const handleUpdateLocationMode = async (mode) => {
- setLocationMode(mode);
- try {
- const res = await axios.put(
- `${API_URL}/auth/profile`,
- { locationUpdateMode: mode },
- { headers: { Authorization: `Bearer ${token}` } }
- );
- if (onUpdateUser && res.data.user) {
- onUpdateUser(res.data.user);
- }
- showToast(`Location mode updated to ${mode}`);
- } catch (err) {
- showToast('Failed to update location mode', 'error');
- }
- };
+  const handleUpdateLocationMode = async (mode) => {
+    setLocationMode(mode);
+    try {
+      const res = await axios.put(
+        `${API_URL}/auth/profile`,
+        { locationUpdateMode: mode },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (onUpdateUser && res.data.user) {
+        onUpdateUser(res.data.user);
+      }
+      showToast(`Location mode updated to ${mode}`);
+    } catch (err) {
+      showToast('Failed to update location mode', 'error');
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!window.confirm('WARNING: Are you sure you want to permanently delete your account and all associated data? This action cannot be undone.')) return;
+    try {
+      await axios.delete(`${API_URL}/users/me`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      showToast('Account successfully deleted. Goodbye!', 'success');
+      localStorage.removeItem('sf_token');
+      window.location.reload();
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to delete account', 'error');
+    }
+  };
 
  const handleRequestContactOTP = async (e) => {
  e.preventDefault();
@@ -416,6 +430,22 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
  </motion.button>
  ))}
  </div>
+ </div>
+ 
+ {/* Danger Zone: Delete Account */}
+ <div className="flex items-center justify-between p-4 bg-rose-500/10 border-rose-500/30 backdrop-blur-2xl rounded-2xl border mt-6">
+ <div>
+ <p className="font-extrabold text-xs text-rose-500 dark:text-rose-400">Delete Account</p>
+ <p className="text-[11px] text-rose-500/80 dark:text-rose-400/80 font-semibold">Permanently delete your account and all data</p>
+ </div>
+ <motion.button
+ whileHover={{ scale: 1.05 }}
+ whileTap={{ scale: 0.92 }}
+ onClick={handleDeleteAccount}
+ className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-extrabold shadow-lg shadow-rose-500/30 transition-all"
+ >
+ Delete Account
+ </motion.button>
  </div>
  </div>
  )}

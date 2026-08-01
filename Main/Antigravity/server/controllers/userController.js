@@ -623,6 +623,66 @@ const verifyLinkContact = async (req, res) => {
   }
 };
 
+const deleteAccount = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const user = await User.findById(userId);
+    
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Cascading deletion
+    const Message = require('../models/Message');
+    const Post = require('../models/Post');
+    const AuditLog = require('../models/AuditLog');
+
+    // Delete Messages (sent or received)
+    await Message.deleteMany({
+      $or: [{ senderId: userId }, { recipientId: userId }]
+    });
+
+    // Delete Posts & Reels authored by user
+    await Post.deleteMany({ authorId: userId });
+
+    // Remove User's Comments from all other posts
+    await Post.updateMany(
+      {},
+      { $pull: { comments: { userId: userId } } }
+    );
+
+    // Remove User's Likes from all posts
+    await Post.updateMany(
+      {},
+      { $pull: { likes: userId } }
+    );
+
+    // Remove User from Friends, Followers, Following arrays of other users
+    await User.updateMany(
+      {},
+      {
+        $pull: {
+          friends: userId,
+          followers: userId,
+          following: userId,
+          blockedUsers: userId
+        }
+      }
+    );
+
+    // Delete Audit Logs
+    await AuditLog.deleteMany({ userId: userId });
+
+    // Finally delete the user account
+    await User.findByIdAndDelete(userId);
+
+    res.status(200).json({ message: 'Account and all associated data successfully deleted.' });
+  } catch (error) {
+    console.error('Delete Account Error:', error);
+    res.status(500).json({ message: 'Failed to delete account' });
+  }
+};
+
 module.exports = {
   searchUsers,
   getUserProfile,
@@ -640,5 +700,6 @@ module.exports = {
   getBlockedUsers,
   updateLocation,
   requestLinkContact,
-  verifyLinkContact
+  verifyLinkContact,
+  deleteAccount
 };

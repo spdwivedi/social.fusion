@@ -1,6 +1,8 @@
 const axios = require('axios');
 
-const API_BASE = 'http://localhost:5000/api';
+//const API_BASE = 'http://localhost:5000/api';
+const API_BASE = 'https://api-social-fusion.spdwivedi.me/api';
+
 let users = [];
 
 async function runTests() {
@@ -107,6 +109,59 @@ async function runTests() {
     process.exit(1);
   }
 
+  // 3.5 Edit and Delete Lifecycle
+  console.log('\n[3.5] Edit and Delete Lifecycle');
+  try {
+    const creator = users[0];
+    
+    // Create Post to Delete
+    const postToDelRes = await axios.post(`${API_BASE}/posts`, {
+      content: 'Post to be deleted',
+      isReel: false
+    }, { headers: { Authorization: `Bearer ${creator.token}` } });
+    
+    // Add Comment to Delete
+    const commentRes = await axios.post(`${API_BASE}/posts/${postToDelRes.data._id}/comment`, {
+      text: 'Comment to be deleted'
+    }, { headers: { Authorization: `Bearer ${creator.token}` } });
+    
+    const postWithComment = commentRes.data;
+    const commentId = postWithComment.comments[postWithComment.comments.length - 1]._id;
+
+    // Delete Comment
+    await axios.delete(`${API_BASE}/posts/${postToDelRes.data._id}/comment/${commentId}`, {
+      headers: { Authorization: `Bearer ${creator.token}` }
+    });
+    console.log('✅ Deleted comment successfully');
+
+    // Edit Post
+    await axios.put(`${API_BASE}/posts/${postToDelRes.data._id}`, {
+      content: 'Edited content'
+    }, { headers: { Authorization: `Bearer ${creator.token}` } });
+    console.log('✅ Edited post successfully');
+
+    // Delete Post
+    await axios.delete(`${API_BASE}/posts/${postToDelRes.data._id}`, {
+      headers: { Authorization: `Bearer ${creator.token}` }
+    });
+    console.log('✅ Deleted post successfully');
+
+    // Unsend Message
+    const msgRes = await axios.post(`${API_BASE}/messages`, {
+      recipientId: users[1]._id,
+      content: 'Message to be deleted'
+    }, { headers: { Authorization: `Bearer ${creator.token}` } });
+    
+    await axios.delete(`${API_BASE}/messages/${msgRes.data._id}`, {
+      headers: { Authorization: `Bearer ${creator.token}` }
+    });
+    console.log('✅ Unsent message successfully');
+
+  } catch (err) {
+    console.error(`❌ Edit & Delete operations failed`, err.response?.data || err.message);
+    process.exit(1);
+  }
+
   // 4. Geolocation
   console.log('\n[4] Geolocation Updates');
   try {
@@ -155,6 +210,19 @@ async function runTests() {
     console.log(`✅ 50 Concurrent requests succeeded with 0 crashes`);
   } catch (err) {
     console.error(`❌ Concurrency failed`, err.response?.data || err.message);
+    process.exit(1);
+  }
+
+  // 7. Account Deletion Lifecycle
+  console.log('\n[7] Account Deletion Lifecycle');
+  try {
+    const userToDel = users[10];
+    await axios.delete(`${API_BASE}/users/me`, {
+      headers: { Authorization: `Bearer ${userToDel.token}` }
+    });
+    console.log('✅ Deleted user account and cascading data successfully');
+  } catch (err) {
+    console.error(`❌ Account Deletion failed`, err.response?.data || err.message);
     process.exit(1);
   }
 

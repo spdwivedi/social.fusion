@@ -100,8 +100,40 @@ const sendMessage = async (req, res) => {
   }
 }
 
+const unsendMessage = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { id } = req.params;
+
+    const message = await Message.findById(id);
+
+    if (!message) {
+      return res.status(404).json({ message: 'Message not found' });
+    }
+
+    if (message.senderId.toString() !== userId.toString() && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Unauthorized to delete this message' });
+    }
+
+    await Message.findByIdAndDelete(id);
+
+    await AuditLog.create({
+      eventType: 'message_deleted',
+      action: 'UNSEND_MESSAGE',
+      userId: userId,
+      payloadData: { messageId: id }
+    });
+
+    res.status(200).json({ message: 'Message deleted successfully', deletedId: id });
+  } catch (error) {
+    console.error('Unsend Message Error:', error);
+    res.status(500).json({ message: 'Failed to delete message' });
+  }
+};
+
 module.exports = {
   getConversations,
   getMessageThread,
-  sendMessage
+  sendMessage,
+  unsendMessage
 };
