@@ -8,4 +8,7 @@ const snapSchema = new mongoose.Schema({
   expiresAt: { type: Date }
 }, { timestamps: true });
 
+snapSchema.index({ recipientId: 1, viewed: 1 });
+snapSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0, sparse: true });
+
 module.exports = mongoose.model('Snap', snapSchema);

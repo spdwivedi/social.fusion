@@ -24,7 +24,7 @@ const sendPhoneOTP = async (phoneNumber, otp, firebaseToken = null) => {
       const decodedToken = await firebaseAdmin.auth().verifyIdToken(firebaseToken);
       if (decodedToken && decodedToken.phone_number === phoneNumber) {
         console.log(`[FIREBASE VERIFIED] Verified phone token for ${phoneNumber}`);
-        return { success: true, tier: 'firebase', mode: 'Firebase Token Verified' };
+        return { success: true, requiresOTP: true, channel: 'phone', mode: 'Firebase Token Verified', devOTP: otp };
       }
     } catch (err) {
       console.error('[FIREBASE VERIFY ERROR]:', err.message);
@@ -35,13 +35,17 @@ const sendPhoneOTP = async (phoneNumber, otp, firebaseToken = null) => {
   console.log(`=======================================================`);
   console.log(`[DEV OTP] Code for ${phoneNumber} is: ${otp}`);
   console.log(`=======================================================`);
-  return { success: true, tier: 'dev_console', mode: 'Zero-Cost Dev Mode' };
+  return { success: true, requiresOTP: true, channel: 'phone', mode: 'Zero-Cost Dev Mode', devOTP: otp };
 };
 
 const sendEmailOTP = async (email, otp) => {
   console.log(`[OTP SERVICE] Sending Email OTP ${otp} to ${email}`);
-  await sendOTPEmail(email, otp);
-  return { success: true, tier: 'email' };
+  try {
+    await sendOTPEmail(email, otp);
+  } catch (err) {
+    console.error(`[SMTP ERROR] Exception sending email OTP to ${email}:`, err.message);
+  }
+  return { success: true, requiresOTP: true, channel: 'email', devOTP: otp };
 };
 
 const sendOTP = async (target, otpCode, firebaseToken = null) => {

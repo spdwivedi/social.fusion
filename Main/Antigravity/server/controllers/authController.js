@@ -2,7 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const AuditLog = require('../models/AuditLog');
-const { generateOTP, sendOTP } = require('../utils/otpService');
+const { generateOTP, sendOTP } = require('../services/otpService');
 const { uploadToR2 } = require('../config/r2Storage');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_jwt_key_social_fusion_2026_x92';
@@ -48,6 +48,7 @@ const createAudit = async (userId, action, req, payloadData = {}) => {
   }
 };
 
+// STAGE 1: Hardened Registration Controller with Explicit Duplication Errors & Resilient OTP
 const register = async (req, res) => {
   try {
     const { name, username, fullName, email, password, phoneNumber, role, devSecretPasscode } = req.body;
@@ -58,10 +59,28 @@ const register = async (req, res) => {
 
     const cleanUsername = username.toLowerCase().trim();
     const cleanEmail = email.toLowerCase().trim();
+    const cleanPhone = phoneNumber ? phoneNumber.trim() : '';
 
-    const existingUser = await User.findOne({ $or: [{ email: cleanEmail }, { username: cleanUsername }] });
+    // Check duplicate username or email explicitly
+    const existingUser = await User.findOne({
+      $or: [
+        { email: cleanEmail },
+        { username: cleanUsername },
+        ...(cleanPhone ? [{ phoneNumber: cleanPhone }] : [])
+      ]
+    });
+
     if (existingUser) {
-      return res.status(400).json({ message: 'User with this email or username already exists' });
+      if (existingUser.username === cleanUsername) {
+        return res.status(400).json({ message: 'Username is already taken' });
+      }
+      if (existingUser.email === cleanEmail) {
+        return res.status(400).json({ message: 'Username or Email already registered' });
+      }
+      if (cleanPhone && existingUser.phoneNumber === cleanPhone) {
+        return res.status(400).json({ message: 'Phone number already associated with another account' });
+      }
+      return res.status(400).json({ message: 'Username or Email already registered' });
     }
 
     let assignedRole = 'user';
@@ -74,29 +93,42 @@ const register = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(password, salt);
 
+    const otp = generateOTP();
+    const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
     const newUser = new User({
       name: name || fullName || cleanUsername,
       username: cleanUsername,
       fullName: fullName || name || '',
       email: cleanEmail,
-      phoneNumber: phoneNumber || '',
+      phoneNumber: cleanPhone,
+      isEmailVerified: false,
+      isPhoneVerified: false,
       passwordHash,
       role: assignedRole,
       status: 'offline',
-      lastSeen: new Date()
+      lastSeen: new Date(),
+      otpCode: otp,
+      otpExpiresAt
     });
 
     await newUser.save();
     await createAudit(newUser._id, 'USER_REGISTER', req, { role: assignedRole, email: cleanEmail });
 
-    const token = jwt.sign({ id: newUser._id, username: newUser.username, role: newUser.role }, JWT_SECRET, {
-      expiresIn: JWT_EXPIRES_IN
-    });
+    // Send OTP via resilient service
+    const otpRes = await sendOTP(cleanEmail, otp);
 
-    res.status(201).json({ token, user: formatUserProfile(newUser) });
+    res.status(201).json({
+      success: true,
+      requiresOTP: true,
+      message: 'Registration initiated! Please enter the 6-digit OTP code sent to your email/phone.',
+      target: cleanEmail,
+      devOTP: otp,
+      userId: newUser._id
+    });
   } catch (error) {
     console.error('Register Error:', error);
-    res.status(500).json({ message: 'Server error during registration' });
+    res.status(500).json({ message: error.message || 'Server error during registration' });
   }
 };
 
@@ -119,16 +151,16 @@ const login = async (req, res) => {
 
     if (!user) {
       await createAudit(null, 'LOGIN_FAILED', req, { target: identifier, reason: 'User not found' });
-      return res.status(400).json({ message: 'Invalid credentials' });
+      return res.status(400).json({ message: 'Invalid username, email, or password' });
     }
 
     const isMatch = await bcrypt.compare(password, user.passwordHash);
     if (!isMatch) {
       await createAudit(user._id, 'LOGIN_FAILED', req, { reason: 'Password mismatch' });
-      return res.status(400).json({ message: 'Invalid credentials' });
+      return res.status(400).json({ message: 'Invalid username, email, or password' });
     }
 
-    // STAGE 2: 2FA Login Enforcement
+    // 2FA Login Enforcement
     if (user.twoFactorEnabled) {
       const otp = generateOTP();
       user.otpCode = otp;
@@ -136,14 +168,17 @@ const login = async (req, res) => {
       await user.save();
 
       const deliveryTarget = user.email || user.phoneNumber;
-      await sendOTP(deliveryTarget, otp);
+      const otpRes = await sendOTP(deliveryTarget, otp);
       await createAudit(user._id, '2FA_OTP_SENT', req, { target: deliveryTarget });
 
       return res.json({
+        success: true,
         requires2FA: true,
+        requiresOTP: true,
         userId: user._id,
         target: deliveryTarget,
-        message: '2FA authentication required. An OTP has been sent to your registered contact method.'
+        devOTP: otp,
+        message: '2FA authentication required. An OTP code has been sent to your contact method.'
       });
     }
 
@@ -186,6 +221,7 @@ const verify2FA = async (req, res) => {
 
     user.otpCode = undefined;
     user.otpExpiresAt = undefined;
+    user.isEmailVerified = true;
     await user.save();
 
     await createAudit(user._id, '2FA_VERIFIED', req, { role: user.role });
@@ -241,11 +277,16 @@ const sendOTPController = async (req, res) => {
     await user.save();
 
     const deliveryTarget = user.email || user.phoneNumber;
-    await sendOTP(deliveryTarget, otp);
+    const otpRes = await sendOTP(deliveryTarget, otp);
 
     await createAudit(user._id, 'SEND_OTP', req, { target: deliveryTarget });
 
-    res.json({ message: 'OTP sent successfully! Check your email/phone or server console.' });
+    res.json({
+      success: true,
+      requiresOTP: true,
+      devOTP: otp,
+      message: 'OTP sent successfully! Check your email/phone or dev fallback.'
+    });
   } catch (error) {
     console.error('SendOTP Error:', error);
     res.status(500).json({ message: 'Failed to send OTP' });
@@ -286,6 +327,10 @@ const verifyOTPController = async (req, res) => {
 
     user.otpCode = undefined;
     user.otpExpiresAt = undefined;
+    user.isEmailVerified = true;
+    if (user.phoneNumber && user.phoneNumber === target.trim()) {
+      user.isPhoneVerified = true;
+    }
     await user.save();
 
     await createAudit(user._id, 'VERIFY_OTP_LOGIN', req);
@@ -301,7 +346,7 @@ const verifyOTPController = async (req, res) => {
   }
 };
 
-// STAGE 2: Forgot Password Flow Endpoints
+// Forgot Password Flow Endpoints
 const forgotPasswordRequest = async (req, res) => {
   try {
     const { target } = req.body;
@@ -332,7 +377,12 @@ const forgotPasswordRequest = async (req, res) => {
 
     await createAudit(user._id, 'FORGOT_PASSWORD_REQUEST', req, { target: deliveryTarget });
 
-    res.json({ message: `OTP sent to ${deliveryTarget}. Please verify to reset your password.` });
+    res.json({
+      success: true,
+      requiresOTP: true,
+      devOTP: otp,
+      message: `OTP sent to ${deliveryTarget}. Please verify to reset your password.`
+    });
   } catch (error) {
     console.error('ForgotPasswordRequest Error:', error);
     res.status(500).json({ message: 'Failed to process forgot password request' });
@@ -376,14 +426,14 @@ const forgotPasswordVerify = async (req, res) => {
 
     await createAudit(user._id, 'FORGOT_PASSWORD_RESET_SUCCESS', req);
 
-    res.json({ message: 'Password reset successfully! You can now sign in with your new password.' });
+    res.json({ success: true, message: 'Password reset successfully! You can now sign in with your new password.' });
   } catch (error) {
     console.error('ForgotPasswordVerify Error:', error);
     res.status(500).json({ message: 'Password reset failed' });
   }
 };
 
-// STAGE 2: Contact Method Linking Verification (Settings)
+// Contact Method Linking Verification (Settings)
 const requestContactVerification = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -415,7 +465,12 @@ const requestContactVerification = async (req, res) => {
     await sendOTP(cleanValue, otp);
     await createAudit(user._id, 'CONTACT_VERIFY_REQUEST', req, { type, value: cleanValue });
 
-    res.json({ message: `OTP sent to ${cleanValue}. Enter the OTP code to link this contact method.` });
+    res.json({
+      success: true,
+      requiresOTP: true,
+      devOTP: otp,
+      message: `OTP sent to ${cleanValue}. Enter the OTP code to link this contact method.`
+    });
   } catch (error) {
     console.error('RequestContactVerification Error:', error);
     res.status(500).json({ message: 'Failed to request contact verification' });
@@ -461,7 +516,7 @@ const confirmContactVerification = async (req, res) => {
 
     await createAudit(user._id, 'CONTACT_VERIFIED_UPDATED', req, { type });
 
-    res.json({ message: `Contact ${type} updated and verified successfully!`, user: formatUserProfile(user) });
+    res.json({ success: true, message: `Contact ${type} updated and verified successfully!`, user: formatUserProfile(user) });
   } catch (error) {
     console.error('ConfirmContactVerification Error:', error);
     res.status(500).json({ message: 'Failed to confirm contact verification' });

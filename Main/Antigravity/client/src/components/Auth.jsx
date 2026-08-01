@@ -45,45 +45,139 @@ export default function Auth({ onAuthSuccess }) {
     devSecretPasscode: ''
   });
 
-  const [twoFactorData, setTwoFactorData] = useState(null); // { userId, target }
-  const [otpSent, setOtpSent] = useState(false);
+  const [pendingRegistration, setPendingRegistration] = useState(null); // { target, devOTP }
+  const [twoFactorData, setTwoFactorData] = useState(null); // { userId, target, devOTP }
+  const [forgotPasswordData, setForgotPasswordData] = useState(null); // { target, devOTP }
+  
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState(null);
 
   const showToast = (message, type = 'error') => {
     setToast({ message, type });
-    setTimeout(() => setToast(null), 4500);
+    setTimeout(() => setToast(null), 5000);
   };
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSendOTP = async () => {
-    if (!formData.target) {
-      showToast(`Please enter your ${otpChannel === 'email' ? 'email address' : 'phone number'}`);
+  // Helper for extracting exact backend error messages
+  const getErrorMessage = (err, defaultMsg = 'Authentication failed') => {
+    if (err.response && err.response.data && err.response.data.message) {
+      return err.response.data.message;
+    }
+    return defaultMsg;
+  };
+
+  // STAGE 2: Registration Submission & Resilient OTP Modal Trigger
+  const handleRegisterSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.username || !formData.email || !formData.password) {
+      showToast('Please fill in all required fields (username, email, and password)');
       return;
     }
     setLoading(true);
+    setToast(null);
+
     try {
-      const res = await axios.post(`${API_URL}/forgot-password/request`, { 
-        target: formData.target,
-        channel: otpChannel
+      const res = await axios.post(`${API_URL}/register`, {
+        name: formData.name || formData.username,
+        username: formData.username,
+        email: formData.email,
+        password: formData.password,
+        phoneNumber: formData.phoneNumber,
+        role: selectedRole,
+        devSecretPasscode: formData.devSecretPasscode
       });
 
-      if (otpChannel === 'phone') {
-        showToast("Dev Mode Active: Check server console for 6-digit OTP code.", 'info');
-      } else {
-        showToast(res.data.message || 'OTP sent successfully!', 'success');
+      if (res.data.requiresOTP) {
+        const receivedOtp = res.data.devOTP || '';
+        setPendingRegistration({
+          target: res.data.target || formData.email,
+          devOTP: receivedOtp
+        });
+        if (receivedOtp) {
+          setFormData((prev) => ({ ...prev, otp: receivedOtp }));
+          showToast(`OTP Sent to ${formData.email}! Code: [${receivedOtp}] (Dev Mode)`, 'info');
+        } else {
+          showToast(res.data.message || 'OTP code sent to your email/phone!', 'success');
+        }
+      } else if (res.data.token && res.data.user) {
+        showToast(`Registration successful! Welcome to Social Fusion`, 'success');
+        setTimeout(() => onAuthSuccess(res.data.token, res.data.user), 800);
       }
-      setOtpSent(true);
     } catch (err) {
-      showToast(err.response?.data?.message || 'Failed to send OTP');
+      showToast(getErrorMessage(err, 'Registration failed'));
     } finally {
       setLoading(false);
     }
   };
 
+  // Verify Registration 6-Digit OTP
+  const handleVerifyRegistrationOTP = async (e) => {
+    e.preventDefault();
+    if (!formData.otp) {
+      showToast('Please enter the 6-digit OTP code');
+      return;
+    }
+    setLoading(true);
+    try {
+      const target = pendingRegistration?.target || formData.email;
+      const res = await axios.post(`${API_URL}/verify-otp`, {
+        target,
+        otp: formData.otp
+      });
+      showToast('OTP Verified! Registration complete.', 'success');
+      setTimeout(() => onAuthSuccess(res.data.token, res.data.user), 800);
+    } catch (err) {
+      showToast(getErrorMessage(err, 'OTP verification failed'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Login Submission
+  const handleLoginSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.identifier || !formData.password) {
+      showToast('Please enter your credentials');
+      return;
+    }
+    setLoading(true);
+    setToast(null);
+
+    try {
+      const res = await axios.post(`${API_URL}/login`, {
+        identifier: formData.identifier,
+        password: formData.password
+      });
+
+      if (res.data.requires2FA) {
+        const receivedOtp = res.data.devOTP || '';
+        setTwoFactorData({ 
+          userId: res.data.userId, 
+          target: res.data.target, 
+          devOTP: receivedOtp 
+        });
+        if (receivedOtp) {
+          setFormData((prev) => ({ ...prev, otp: receivedOtp }));
+          showToast(`2FA OTP Sent! Code: [${receivedOtp}] (Dev Mode)`, 'info');
+        } else {
+          showToast(res.data.message || '2FA OTP Sent!', 'success');
+        }
+        return;
+      }
+
+      showToast('Login successful! Redirecting...', 'success');
+      setTimeout(() => onAuthSuccess(res.data.token, res.data.user), 800);
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Login failed'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Verify 2FA OTP
   const handleVerify2FA = async (e) => {
     e.preventDefault();
     if (!formData.otp) {
@@ -99,75 +193,62 @@ export default function Auth({ onAuthSuccess }) {
       showToast('2FA Verified! Access granted.', 'success');
       setTimeout(() => onAuthSuccess(res.data.token, res.data.user), 800);
     } catch (err) {
-      showToast(err.response?.data?.message || '2FA Verification failed');
+      showToast(getErrorMessage(err, '2FA verification failed'));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  // Forgot Password Request OTP
+  const handleSendForgotPasswordOTP = async (e) => {
+    if (e) e.preventDefault();
+    if (!formData.target) {
+      showToast(`Please enter your ${otpChannel === 'email' ? 'email address' : 'phone number'}`);
+      return;
+    }
     setLoading(true);
-    setToast(null);
-
     try {
-      if (mode === 'login') {
-        if (!formData.identifier || !formData.password) {
-          showToast('Please fill in all required credentials');
-          setLoading(false);
-          return;
-        }
-        const res = await axios.post(`${API_URL}/login`, {
-          identifier: formData.identifier,
-          password: formData.password
-        });
+      const res = await axios.post(`${API_URL}/forgot-password/request`, { 
+        target: formData.target,
+        channel: otpChannel
+      });
 
-        if (res.data.requires2FA) {
-          setTwoFactorData({ userId: res.data.userId, target: res.data.target });
-          if (res.data.target && !res.data.target.includes('@')) {
-            showToast("Dev Mode Active: Check server console for 6-digit OTP code.", 'info');
-          } else {
-            showToast(res.data.message, 'success');
-          }
-          setLoading(false);
-          return;
-        }
-
-        showToast('Login successful! Redirecting...', 'success');
-        setTimeout(() => onAuthSuccess(res.data.token, res.data.user), 800);
-      } else if (mode === 'register') {
-        if (!formData.username || !formData.email || !formData.password) {
-          showToast('Please fill in all required fields');
-          setLoading(false);
-          return;
-        }
-        const res = await axios.post(`${API_URL}/register`, {
-          name: formData.name || formData.username,
-          username: formData.username,
-          email: formData.email,
-          password: formData.password,
-          phoneNumber: formData.phoneNumber,
-          role: selectedRole,
-          devSecretPasscode: formData.devSecretPasscode
-        });
-        showToast(`Registration successful as ${selectedRole.toUpperCase()}! Welcome`, 'success');
-        setTimeout(() => onAuthSuccess(res.data.token, res.data.user), 800);
-      } else if (mode === 'forgot_password') {
-        if (!formData.target || !formData.otp || !formData.newPassword) {
-          showToast('Please fill in target, OTP, and new password');
-          setLoading(false);
-          return;
-        }
-        const res = await axios.post(`${API_URL}/forgot-password/verify`, {
-          target: formData.target,
-          otp: formData.otp,
-          newPassword: formData.newPassword
-        });
-        showToast(res.data.message || 'Password reset successfully!', 'success');
-        setTimeout(() => setMode('login'), 1200);
+      const receivedOtp = res.data.devOTP || '';
+      setForgotPasswordData({ target: formData.target, devOTP: receivedOtp });
+      if (receivedOtp) {
+        setFormData((prev) => ({ ...prev, otp: receivedOtp }));
+        showToast(`OTP Code: [${receivedOtp}] (Dev Mode)`, 'info');
+      } else {
+        showToast(res.data.message || 'OTP sent successfully!', 'success');
       }
     } catch (err) {
-      showToast(err.response?.data?.message || 'Authentication failed');
+      showToast(getErrorMessage(err, 'Failed to send OTP'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Forgot Password Confirm Reset
+  const handleResetPasswordSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.target || !formData.otp || !formData.newPassword) {
+      showToast('Please enter your contact target, OTP code, and new password');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await axios.post(`${API_URL}/forgot-password/verify`, {
+        target: formData.target,
+        otp: formData.otp,
+        newPassword: formData.newPassword
+      });
+      showToast(res.data.message || 'Password reset successfully!', 'success');
+      setTimeout(() => {
+        setForgotPasswordData(null);
+        setMode('login');
+      }, 1200);
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Password reset failed'));
     } finally {
       setLoading(false);
     }
@@ -229,13 +310,13 @@ export default function Auth({ onAuthSuccess }) {
           Social Fusion Architecture
         </h1>
         <p className="text-slate-400 text-xs mt-1 font-semibold">
-          Hybrid OTP Engine & Zero-Cost Phone Verification
+          Unified 6-Digit OTP Engine & Resilient Security Portals
         </p>
       </div>
 
       {/* Side-by-Side Auth Portals Grid */}
       <div className="w-full max-w-5xl relative z-10 space-y-6">
-        {portalCards.length > 1 && (
+        {portalCards.length > 1 && !pendingRegistration && !twoFactorData && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {portalCards.map((card) => {
               const Icon = card.icon;
@@ -273,14 +354,71 @@ export default function Auth({ onAuthSuccess }) {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           className="w-full max-w-md mx-auto glass-panel p-8 rounded-3xl border border-purple-500/20 shadow-2xl"
         >
-          {/* 2FA Prompt Modal View */}
-          {twoFactorData ? (
+          {/* VIEW 1: Pending Registration OTP Modal View */}
+          {pendingRegistration ? (
+            <form onSubmit={handleVerifyRegistrationOTP} className="space-y-4">
+              <div className="text-center space-y-2">
+                <KeyRound className="w-10 h-10 text-cyan-400 mx-auto animate-bounce" />
+                <h3 className="font-extrabold text-lg">Enter 6-Digit Registration OTP</h3>
+                <p className="text-xs text-slate-400">An OTP code has been sent to <span className="text-cyan-400 font-bold">{pendingRegistration.target}</span></p>
+              </div>
+
+              {pendingRegistration.devOTP && (
+                <div className="p-3 bg-cyan-500/10 border border-cyan-500/30 rounded-xl text-center">
+                  <span className="text-[11px] font-extrabold text-cyan-300">
+                    Dev Mode OTP Code: <strong className="text-white tracking-widest text-sm">{pendingRegistration.devOTP}</strong>
+                  </span>
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300 ml-1">6-Digit OTP Passcode</label>
+                <input
+                  type="text"
+                  name="otp"
+                  value={formData.otp}
+                  onChange={handleChange}
+                  placeholder="123456"
+                  maxLength={6}
+                  className="w-full bg-slate-950/80 border border-purple-500/30 rounded-xl py-3 text-center text-lg font-mono font-bold tracking-widest text-white focus:border-cyan-500 focus:outline-none"
+                />
+              </div>
+
+              <motion.button
+                whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+                whileTap={{ scale: 0.92 }}
+                transition={{ type: "spring", stiffness: 600, damping: 28 }}
+                type="submit"
+                disabled={loading}
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25"
+              >
+                {loading ? 'Verifying OTP...' : 'Verify OTP & Complete Account Setup'}
+              </motion.button>
+              
+              <button
+                type="button"
+                onClick={() => setPendingRegistration(null)}
+                className="w-full text-center text-[11px] text-slate-400 hover:underline font-bold"
+              >
+                ← Back to Registration Form
+              </button>
+            </form>
+          ) : twoFactorData ? (
+            /* VIEW 2: 2FA Verification Modal View */
             <form onSubmit={handleVerify2FA} className="space-y-4">
               <div className="text-center space-y-2">
                 <KeyRound className="w-10 h-10 text-cyan-400 mx-auto animate-bounce" />
                 <h3 className="font-extrabold text-lg">Two-Factor Verification Required</h3>
                 <p className="text-xs text-slate-400">An OTP code has been issued to <span className="text-cyan-400 font-bold">{twoFactorData.target}</span></p>
               </div>
+
+              {twoFactorData.devOTP && (
+                <div className="p-3 bg-cyan-500/10 border border-cyan-500/30 rounded-xl text-center">
+                  <span className="text-[11px] font-extrabold text-cyan-300">
+                    2FA Dev Mode Code: <strong className="text-white tracking-widest text-sm">{twoFactorData.devOTP}</strong>
+                  </span>
+                </div>
+              )}
 
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-300 ml-1">6-Digit 2FA OTP Code</label>
@@ -305,8 +443,17 @@ export default function Auth({ onAuthSuccess }) {
               >
                 {loading ? 'Verifying 2FA...' : 'Complete 2FA Authentication'}
               </motion.button>
+
+              <button
+                type="button"
+                onClick={() => setTwoFactorData(null)}
+                className="w-full text-center text-[11px] text-slate-400 hover:underline font-bold"
+              >
+                ← Back to Login
+              </button>
             </form>
           ) : (
+            /* VIEW 3: Standard Login / Register / Forgot Password View */
             <>
               {/* Form Mode Switcher */}
               <div className="flex bg-slate-950/60 p-1.5 rounded-2xl border border-white/5 mb-6 text-xs font-bold">
@@ -326,64 +473,8 @@ export default function Auth({ onAuthSuccess }) {
                 </button>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-4">
-                {mode === 'register' && (
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300 ml-1">Full Name</label>
-                    <input
-                      type="text"
-                      name="name"
-                      value={formData.name}
-                      onChange={handleChange}
-                      placeholder="Alex Vance"
-                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
-                    />
-                  </div>
-                )}
-
-                {mode === 'register' && (
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300 ml-1">Username</label>
-                    <input
-                      type="text"
-                      name="username"
-                      value={formData.username}
-                      onChange={handleChange}
-                      placeholder="alexvance"
-                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
-                    />
-                  </div>
-                )}
-
-                {mode === 'register' && (
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300 ml-1">Email Address</label>
-                    <input
-                      type="email"
-                      name="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      placeholder="alex@example.com"
-                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
-                    />
-                  </div>
-                )}
-
-                {mode === 'register' && (
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300 ml-1">Phone Number (Optional)</label>
-                    <input
-                      type="text"
-                      name="phoneNumber"
-                      value={formData.phoneNumber}
-                      onChange={handleChange}
-                      placeholder="+1234567890"
-                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
-                    />
-                  </div>
-                )}
-
-                {mode === 'login' && (
+              {mode === 'login' && (
+                <form onSubmit={handleLoginSubmit} className="space-y-4">
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-300 ml-1">Email, Username, or Phone</label>
                     <input
@@ -395,21 +486,17 @@ export default function Auth({ onAuthSuccess }) {
                       className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
                     />
                   </div>
-                )}
 
-                {(mode === 'login' || mode === 'register') && (
                   <div className="space-y-1">
                     <div className="flex justify-between items-center ml-1">
                       <label className="text-xs font-bold text-slate-300">Password</label>
-                      {mode === 'login' && (
-                        <button
-                          type="button"
-                          onClick={() => setMode('forgot_password')}
-                          className="text-[11px] text-cyan-400 hover:underline font-bold"
-                        >
-                          Forgot Password?
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setMode('forgot_password')}
+                        className="text-[11px] text-cyan-400 hover:underline font-bold"
+                      >
+                        Forgot Password?
+                      </button>
                     </div>
                     <input
                       type="password"
@@ -420,32 +507,123 @@ export default function Auth({ onAuthSuccess }) {
                       className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
                     />
                   </div>
-                )}
 
-                {mode === 'forgot_password' && (
-                  <div className="space-y-3">
-                    {/* OTP Channel Selector Toggle */}
-                    <div className="flex items-center justify-between bg-slate-950/60 p-1 rounded-xl border border-white/10">
-                      <button
-                        type="button"
-                        onClick={() => setOtpChannel('email')}
-                        className={`flex-1 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 ${
-                          otpChannel === 'email' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-400'
-                        }`}
-                      >
-                        <Mail className="w-3.5 h-3.5" /> Email (SMTP)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setOtpChannel('phone')}
-                        className={`flex-1 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 ${
-                          otpChannel === 'phone' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-400'
-                        }`}
-                      >
-                        <Smartphone className="w-3.5 h-3.5" /> Phone (Zero-Cost / SMS)
-                      </button>
-                    </div>
+                  <motion.button
+                    whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+                    whileTap={{ scale: 0.92 }}
+                    transition={{ type: "spring", stiffness: 600, damping: 28 }}
+                    type="submit"
+                    disabled={loading}
+                    className="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25"
+                  >
+                    {loading ? 'Processing...' : 'Sign In'}
+                  </motion.button>
+                </form>
+              )}
 
+              {mode === 'register' && (
+                <form onSubmit={handleRegisterSubmit} className="space-y-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-300 ml-1">Full Name</label>
+                    <input
+                      type="text"
+                      name="name"
+                      value={formData.name}
+                      onChange={handleChange}
+                      placeholder="Alex Vance"
+                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-300 ml-1">Username *</label>
+                    <input
+                      type="text"
+                      name="username"
+                      value={formData.username}
+                      onChange={handleChange}
+                      placeholder="alexvance"
+                      required
+                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-300 ml-1">Email Address *</label>
+                    <input
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      placeholder="alex@example.com"
+                      required
+                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-300 ml-1">Phone Number (Optional)</label>
+                    <input
+                      type="text"
+                      name="phoneNumber"
+                      value={formData.phoneNumber}
+                      onChange={handleChange}
+                      placeholder="+1234567890"
+                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-300 ml-1">Password *</label>
+                    <input
+                      type="password"
+                      name="password"
+                      value={formData.password}
+                      onChange={handleChange}
+                      placeholder="••••••••"
+                      required
+                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
+                    />
+                  </div>
+
+                  <motion.button
+                    whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+                    whileTap={{ scale: 0.92 }}
+                    transition={{ type: "spring", stiffness: 600, damping: 28 }}
+                    type="submit"
+                    disabled={loading}
+                    className="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25"
+                  >
+                    {loading ? 'Processing...' : `Register as ${selectedRole.toUpperCase()}`}
+                  </motion.button>
+                </form>
+              )}
+
+              {mode === 'forgot_password' && (
+                <div className="space-y-4">
+                  {/* OTP Channel Selector Toggle */}
+                  <div className="flex items-center justify-between bg-slate-950/60 p-1 rounded-xl border border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => setOtpChannel('email')}
+                      className={`flex-1 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 ${
+                        otpChannel === 'email' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-400'
+                      }`}
+                    >
+                      <Mail className="w-3.5 h-3.5" /> Email (SMTP)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOtpChannel('phone')}
+                      className={`flex-1 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 ${
+                        otpChannel === 'phone' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-400'
+                      }`}
+                    >
+                      <Smartphone className="w-3.5 h-3.5" /> Phone (Zero-Cost / SMS)
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleResetPasswordSubmit} className="space-y-3">
                     <div className="space-y-1">
                       <label className="text-xs font-bold text-slate-300 ml-1">
                         {otpChannel === 'email' ? 'Email Address' : 'Phone Number (+1...)'}
@@ -461,14 +639,22 @@ export default function Auth({ onAuthSuccess }) {
                         />
                         <button
                           type="button"
-                          onClick={handleSendOTP}
+                          onClick={handleSendForgotPasswordOTP}
                           disabled={loading}
-                          className="px-3.5 py-2 rounded-xl bg-purple-600 text-white font-extrabold text-xs"
+                          className="px-3.5 py-2 rounded-xl bg-purple-600 text-white font-extrabold text-xs hover:bg-purple-500 transition-all"
                         >
-                          {otpSent ? 'Resend' : 'Send Code'}
+                          {forgotPasswordData ? 'Resend' : 'Send Code'}
                         </button>
                       </div>
                     </div>
+
+                    {forgotPasswordData?.devOTP && (
+                      <div className="p-2.5 bg-cyan-500/10 border border-cyan-500/30 rounded-xl text-center">
+                        <span className="text-[11px] font-extrabold text-cyan-300">
+                          Dev Mode OTP: <strong className="text-white tracking-widest text-xs">{forgotPasswordData.devOTP}</strong>
+                        </span>
+                      </div>
+                    )}
 
                     <div className="space-y-1">
                       <label className="text-xs font-bold text-slate-300 ml-1">6-Digit Passcode (OTP)</label>
@@ -494,20 +680,28 @@ export default function Auth({ onAuthSuccess }) {
                         className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
                       />
                     </div>
-                  </div>
-                )}
 
-                <motion.button
-                  whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
-                  whileTap={{ scale: 0.92 }}
-                  transition={{ type: "spring", stiffness: 600, damping: 28 }}
-                  type="submit"
-                  disabled={loading}
-                  className="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25"
-                >
-                  {loading ? 'Processing...' : mode === 'login' ? 'Sign In' : mode === 'register' ? `Register as ${selectedRole.toUpperCase()}` : 'Reset Password'}
-                </motion.button>
-              </form>
+                    <motion.button
+                      whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+                      whileTap={{ scale: 0.92 }}
+                      transition={{ type: "spring", stiffness: 600, damping: 28 }}
+                      type="submit"
+                      disabled={loading}
+                      className="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25"
+                    >
+                      {loading ? 'Processing...' : 'Reset Password'}
+                    </motion.button>
+
+                    <button
+                      type="button"
+                      onClick={() => setMode('login')}
+                      className="w-full text-center text-[11px] text-slate-400 hover:underline font-bold mt-2"
+                    >
+                      ← Back to Sign In
+                    </button>
+                  </form>
+                </div>
+              )}
             </>
           )}
         </motion.div>

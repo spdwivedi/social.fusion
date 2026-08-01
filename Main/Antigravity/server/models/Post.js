@@ -17,4 +17,8 @@ const postSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
+postSchema.index({ authorId: 1, createdAt: -1 });
+postSchema.index({ isReel: 1, createdAt: -1 });
+postSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model('Post', postSchema);

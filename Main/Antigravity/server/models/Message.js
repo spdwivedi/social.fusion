@@ -9,4 +9,7 @@ const messageSchema = new mongoose.Schema({
   timestamp: { type: Date, default: Date.now }
 });
 
+messageSchema.index({ senderId: 1, recipientId: 1, timestamp: -1 });
+messageSchema.index({ recipientId: 1, status: 1 });
+
 module.exports = mongoose.model('Message', messageSchema);

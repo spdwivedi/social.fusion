@@ -14,7 +14,10 @@ import {
   Send, 
   Bell, 
   Eye, 
-  HardDrive 
+  HardDrive,
+  Mail,
+  Smartphone,
+  KeyRound
 } from 'lucide-react';
 import axios from 'axios';
 import { useToast } from '../context/ToastContext';
@@ -33,6 +36,14 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
   // System Health state
   const [systemStatus, setSystemStatus] = useState(null);
   const [loadingStatus, setLoadingStatus] = useState(false);
+
+  // Contact Method Link & OTP state
+  const [contactType, setContactType] = useState('email');
+  const [contactValue, setContactValue] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [contactOtpSent, setContactOtpSent] = useState(false);
+  const [devOtpCode, setDevOtpCode] = useState('');
+  const [loadingContact, setLoadingContact] = useState(false);
 
   useEffect(() => {
     if (isOpen && activeSection === 'status') {
@@ -69,6 +80,59 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
     }
   };
 
+  const handleRequestContactOTP = async (e) => {
+    e.preventDefault();
+    if (!contactValue.trim()) {
+      showToast(`Please enter a valid ${contactType === 'email' ? 'email' : 'phone number'}`);
+      return;
+    }
+    setLoadingContact(true);
+    try {
+      const res = await axios.post(
+        `${API_URL}/auth/verify-contact/request`,
+        { type: contactType, value: contactValue },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const receivedDevOtp = res.data.devOTP || '';
+      setDevOtpCode(receivedDevOtp);
+      if (receivedDevOtp) setOtpCode(receivedDevOtp);
+      setContactOtpSent(true);
+      showToast(res.data.message || `OTP sent to ${contactValue}`, 'success');
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to request verification OTP', 'error');
+    } finally {
+      setLoadingContact(false);
+    }
+  };
+
+  const handleConfirmContactOTP = async (e) => {
+    e.preventDefault();
+    if (!otpCode.trim()) {
+      showToast('Please enter the 6-digit OTP code');
+      return;
+    }
+    setLoadingContact(true);
+    try {
+      const res = await axios.post(
+        `${API_URL}/auth/verify-contact/confirm`,
+        { type: contactType, otp: otpCode },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      showToast(res.data.message || 'Contact method verified and linked!', 'success');
+      if (onUpdateUser && res.data.user) {
+        onUpdateUser(res.data.user);
+      }
+      setContactOtpSent(false);
+      setContactValue('');
+      setOtpCode('');
+      setDevOtpCode('');
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to verify contact OTP', 'error');
+    } finally {
+      setLoadingContact(false);
+    }
+  };
+
   const handleSubmitBug = async (e) => {
     e.preventDefault();
     if (!bugDescription.trim()) return;
@@ -99,13 +163,13 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.92, y: 20 }}
           transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-          className="relative w-full max-w-2xl glass-panel rounded-3xl overflow-hidden shadow-2xl flex flex-col h-[560px]"
+          className="relative w-full max-w-2xl glass-panel rounded-3xl overflow-hidden shadow-2xl flex flex-col h-[580px]"
         >
           {/* Header */}
           <div className="p-5 border-b border-purple-500/20 flex items-center justify-between glass-panel">
             <div className="flex items-center gap-3">
               <Shield className="w-6 h-6 text-purple-400" />
-              <h3 className="font-extrabold text-lg">System Settings & Telemetry</h3>
+              <h3 className="font-extrabold text-lg">System Settings & Contact Verification</h3>
             </div>
             <motion.button
               whileHover={{ scale: 1.1 }}
@@ -119,7 +183,7 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
 
           <div className="flex-1 flex overflow-hidden">
             {/* Sidebar Navigation */}
-            <div className="w-48 border-r border-purple-500/20 p-3 space-y-1 text-xs font-bold glass-panel">
+            <div className="w-52 border-r border-purple-500/20 p-3 space-y-1 text-xs font-bold glass-panel">
               <motion.button
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.94 }}
@@ -131,6 +195,19 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
                 }`}
               >
                 <Lock className="w-4 h-4" /> Privacy Controls
+              </motion.button>
+
+              <motion.button
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.94 }}
+                onClick={() => setActiveSection('contact')}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all ${
+                  activeSection === 'contact'
+                    ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40 font-extrabold shadow-md'
+                    : 'text-slate-400 hover:bg-purple-500/10'
+                }`}
+              >
+                <Mail className="w-4 h-4" /> Link & Verify Contact
               </motion.button>
 
               <motion.button
@@ -215,6 +292,101 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
                         </motion.button>
                       ))}
                     </div>
+                  </div>
+                </div>
+              )}
+
+              {/* STAGE 3: Link & Verify Contact Method */}
+              {activeSection === 'contact' && (
+                <div className="space-y-4">
+                  <h4 className="font-extrabold text-sm text-purple-400 uppercase tracking-wider">
+                    Link & Verify Contact Method
+                  </h4>
+
+                  <div className="p-4 glass-card rounded-2xl space-y-3">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setContactType('email')}
+                        className={`flex-1 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition-all ${
+                          contactType === 'email' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-400 bg-slate-900/50'
+                        }`}
+                      >
+                        <Mail className="w-4 h-4" /> Email Verification
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setContactType('phone')}
+                        className={`flex-1 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition-all ${
+                          contactType === 'phone' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-400 bg-slate-900/50'
+                        }`}
+                      >
+                        <Smartphone className="w-4 h-4" /> Phone Verification
+                      </button>
+                    </div>
+
+                    {!contactOtpSent ? (
+                      <form onSubmit={handleRequestContactOTP} className="space-y-3 pt-2">
+                        <label className="text-xs font-extrabold text-slate-300">
+                          {contactType === 'email' ? 'New Email Address' : 'New Phone Number (+1...)'}
+                        </label>
+                        <input
+                          type={contactType === 'email' ? 'email' : 'text'}
+                          value={contactValue}
+                          onChange={(e) => setContactValue(e.target.value)}
+                          placeholder={contactType === 'email' ? 'newemail@example.com' : '+1234567890'}
+                          className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white focus:border-purple-500 focus:outline-none font-semibold"
+                        />
+                        <motion.button
+                          whileHover={{ scale: 1.03 }}
+                          whileTap={{ scale: 0.94 }}
+                          type="submit"
+                          disabled={loadingContact}
+                          className="w-full py-2.5 bg-gradient-to-r from-purple-600 to-cyan-500 text-white font-extrabold text-xs rounded-xl shadow-md"
+                        >
+                          {loadingContact ? 'Sending OTP...' : 'Send Verification OTP Code'}
+                        </motion.button>
+                      </form>
+                    ) : (
+                      <form onSubmit={handleConfirmContactOTP} className="space-y-3 pt-2">
+                        <div className="text-center">
+                          <p className="text-xs text-slate-400">OTP Sent to <strong className="text-cyan-400">{contactValue}</strong></p>
+                          {devOtpCode && (
+                            <p className="text-[11px] font-extrabold text-cyan-300 mt-1">
+                              Dev OTP Code: <span className="text-white font-mono tracking-widest text-xs">{devOtpCode}</span>
+                            </p>
+                          )}
+                        </div>
+
+                        <input
+                          type="text"
+                          value={otpCode}
+                          onChange={(e) => setOtpCode(e.target.value)}
+                          placeholder="123456"
+                          maxLength={6}
+                          className="w-full bg-slate-950/80 border border-purple-500/30 rounded-xl py-2.5 px-4 text-center font-mono font-bold tracking-widest text-sm text-white focus:border-cyan-500 focus:outline-none"
+                        />
+
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setContactOtpSent(false)}
+                            className="flex-1 py-2 bg-slate-900 border border-white/10 rounded-xl text-xs font-bold text-slate-400 hover:text-white"
+                          >
+                            Cancel
+                          </button>
+                          <motion.button
+                            whileHover={{ scale: 1.03 }}
+                            whileTap={{ scale: 0.94 }}
+                            type="submit"
+                            disabled={loadingContact}
+                            className="flex-1 py-2 bg-gradient-to-r from-emerald-500 to-cyan-500 text-white font-extrabold text-xs rounded-xl shadow-md"
+                          >
+                            {loadingContact ? 'Verifying...' : 'Confirm 6-Digit OTP'}
+                          </motion.button>
+                        </div>
+                      </form>
+                    )}
                   </div>
                 </div>
               )}
