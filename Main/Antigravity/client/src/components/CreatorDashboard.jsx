@@ -186,7 +186,7 @@ export default function CreatorDashboard({ currentUser, token, onLogout }) {
             whileTap={{ scale: 0.92 }}
             transition={{ type: "spring", stiffness: 600, damping: 28 }}
             onClick={fetchAllTelemetryData}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/20 text-xs font-extrabold"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/20 text-xs font-extrabold"
             title="Refresh All Telemetry"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh Telemetry
@@ -216,7 +216,7 @@ export default function CreatorDashboard({ currentUser, token, onLogout }) {
                 <Activity className="w-4 h-4 text-emerald-400" />
                 <span>Tab 1: Live Sockets</span>
               </div>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px]">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 text-[10px] border border-emerald-300 dark:border-emerald-800">
                 {liveSockets.length}
               </span>
             </button>
@@ -318,7 +318,7 @@ export default function CreatorDashboard({ currentUser, token, onLogout }) {
                       </div>
                       <p className="text-[11px] font-mono text-slate-400 truncate">Socket: {s.socketId}</p>
                       <p className="text-[10px] text-slate-400 font-semibold">IP Address: 127.0.0.1 (Verified Encrypted Session)</p>
-                      <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-extrabold">
+                      <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-400 text-[10px] font-extrabold border border-emerald-300 dark:border-emerald-800">
                         Online Socket Connected
                       </span>
                     </motion.div>
@@ -491,7 +491,7 @@ export default function CreatorDashboard({ currentUser, token, onLogout }) {
                         <td className="p-3 font-bold">{b.size}</td>
                         <td className="p-3 text-slate-400">{new Date(b.createdAt).toLocaleString()}</td>
                         <td className="p-3">
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-extrabold">
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-400 text-[10px] font-extrabold border border-emerald-300 dark:border-emerald-800">
                             {b.status}
                           </span>
                         </td>

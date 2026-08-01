@@ -34,7 +34,8 @@ export default function Navbar({
   onOpenProfile,
   onOpenSettings,
   onLogout,
-  onExitGuestMode
+  onExitGuestMode,
+  onEnterGuestMode
 }) {
   // Determine exact Header State
   const isAuthPage = !user && !guestMode;
@@ -224,7 +225,7 @@ export default function Navbar({
             whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
             whileTap={{ scale: 0.92 }}
             transition={{ type: "spring", stiffness: 600, damping: 28 }}
-            onClick={onExitGuestMode}
+            onClick={onEnterGuestMode}
             className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-purple-600/30 hover:bg-purple-600 text-purple-600 dark:text-purple-300 hover:text-white border border-purple-500/40 text-xs font-extrabold shadow-lg transition-all"
           >
             Explore as Guest Preview Mode →

@@ -291,7 +291,7 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
                 <Activity className="w-4 h-4" /> Server & Status
               </motion.button>
 
-              {user?.role !== 'supreme_creator' && supremeCount < 2 && (
+              {user?.role === 'creator' && user?.role !== 'supreme_creator' && supremeCount < 2 && (
                 <motion.button
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.94 }}
@@ -344,7 +344,7 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
                       type="password"
                       value={supremePasscode}
                       onChange={(e) => setSupremePasscode(e.target.value)}
-                      placeholder="SuryaCreatorSF1#8#2026"
+                      placeholder="Enter Secret Passcode..."
                       className="w-full border rounded-xl py-2 px-3 text-xs font-mono font-bold bg-slate-50 light:bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700 focus:outline-none focus:border-amber-400 transition-all"
                     />
                     <motion.button

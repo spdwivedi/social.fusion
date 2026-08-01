@@ -16,7 +16,7 @@
   /* Light Mode Global Background */
   html.light body,
   html.light-theme body {
-    background: radial-gradient(circle at top, #f1f5f9 0%, #e2e8f0 100%);
+    background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 50%, #e2e8f0 100%);
     color: #0f172a;
   }
 
@@ -52,7 +52,7 @@
 }
 
 .liquid-canvas-light {
-  background: linear-gradient(135deg, #ff0055, #ff7700, #ffcc00, #a855f7, #06b6d4, #ff0055);
+  background: linear-gradient(135deg, #e0e7ff, #f1f5f9, #e2e8f0, #c7d2fe, #f8fafc, #e0e7ff);
   background-size: 300% 300%;
   animation: liquidCanvasFlow 16s ease infinite;
 }
@@ -121,9 +121,10 @@
 .light select,
 .light-theme select {
   font-family: 'Plus Jakarta Sans', sans-serif;
-  background-color: rgba(255, 255, 255, 0.75) !important;
+  background-color: #f8fafc !important;
   color: #020617 !important;
-  border-color: rgba(255, 255, 255, 0.8) !important;
+  border-color: #cbd5e1 !important;
+  font-weight: 500;
 }
 
 .light h1, .light h2, .light h3, .light h4, .light h5, .light h6,

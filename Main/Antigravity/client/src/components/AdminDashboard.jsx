@@ -162,7 +162,7 @@ export default function AdminDashboard({ currentUser, token, onLogout }) {
 
           <div className="glass-panel rounded-2xl overflow-hidden border border-rose-500/20">
             <table className="w-full text-left text-xs">
-              <thead className="bg-rose-950/40 text-rose-300 font-extrabold uppercase text-[10px]">
+              <thead className="bg-rose-100 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 font-extrabold uppercase text-[10px]">
                 <tr>
                   <th className="p-3">User Account</th>
                   <th className="p-3">Role</th>
@@ -181,7 +181,7 @@ export default function AdminDashboard({ currentUser, token, onLogout }) {
                         className="w-8 h-8 rounded-full object-cover border border-rose-500/30"
                       />
                       <div>
-                        <p className="font-extrabold text-white">{u.username}</p>
+                        <p className="font-extrabold text-slate-900 dark:text-white">{u.username}</p>
                         <p className="text-[10px] text-slate-400">{u.name || u.fullName}</p>
                       </div>
                     </td>
@@ -195,7 +195,7 @@ export default function AdminDashboard({ currentUser, token, onLogout }) {
                       <p className="text-[10px] text-slate-400">{u.phoneNumber || 'No phone'}</p>
                     </td>
                     <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${u.status === 'online' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${u.status === 'online' ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800' : 'bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-300 border-slate-300 dark:border-slate-700'}`}>
                         {u.status}
                       </span>
                     </td>
@@ -204,7 +204,7 @@ export default function AdminDashboard({ currentUser, token, onLogout }) {
                         whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
                         whileTap={{ scale: 0.92 }}
                         onClick={() => handleBlockUser(u._id)}
-                        className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-600 hover:text-white font-extrabold text-[10px] transition-all"
+                        className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-700 dark:text-rose-400 hover:bg-rose-600 hover:text-white font-extrabold text-[10px] transition-all border border-rose-500/30"
                       >
                         Block
                       </motion.button>
@@ -212,7 +212,7 @@ export default function AdminDashboard({ currentUser, token, onLogout }) {
                         whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
                         whileTap={{ scale: 0.92 }}
                         onClick={() => handleUnblockUser(u._id)}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-600 hover:text-white font-extrabold text-[10px] transition-all"
+                        className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white font-extrabold text-[10px] transition-all border border-emerald-500/30"
                       >
                         Unblock
                       </motion.button>
@@ -220,7 +220,7 @@ export default function AdminDashboard({ currentUser, token, onLogout }) {
                         whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
                         whileTap={{ scale: 0.92 }}
                         onClick={() => handleDeleteUser(u._id)}
-                        className="p-1 rounded-lg bg-slate-800 text-slate-400 hover:text-rose-400 transition-all"
+                        className="p-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 transition-all border border-slate-300 dark:border-slate-700"
                         title="Delete User Account"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

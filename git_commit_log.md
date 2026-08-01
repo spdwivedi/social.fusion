@@ -334,3 +334,20 @@ Date:   Sat Aug 1 10:04:47 2026 +0530
  9 files changed, 517 insertions(+), 286 deletions(-)
 
 ---
+
+### [2026-08-01 10:28:12] Commit on branch: **experiment/antigravity**
+commit 2334b02b1904e1e04b79849cf207621222aed67e
+Author: spdwivedi <suryaprakashsep2001@gmail.com>
+Date:   Sat Aug 1 10:28:12 2026 +0530
+
+    fix(ui): fix navbar state machine logic, lock fixed header, and prevent auth page scroll clipping
+
+ Main/Antigravity/client/src/App.jsx                |  68 +++-------
+ Main/Antigravity/client/src/components/Auth.jsx    |  64 ++-------
+ Main/Antigravity/client/src/components/Navbar.jsx  | 147 +++++++++++++--------
+ .../client/src/components/SettingsModal.jsx        |  43 ++++--
+ Main/Antigravity/log_antigravity.md                |  33 +++++
+ git_commit_log.md                                  |  20 +++
+ 6 files changed, 213 insertions(+), 162 deletions(-)
+
+---

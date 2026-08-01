@@ -306,6 +306,7 @@ export default function App() {
         onOpenSettings={() => setIsSettingsOpen(true)}
         onLogout={handleLogout}
         onExitGuestMode={() => setGuestMode(false)}
+        onEnterGuestMode={() => setGuestMode(true)}
       />
 
       {/* Main View Area (Protected underneath fixed top-0 navbar) */}
