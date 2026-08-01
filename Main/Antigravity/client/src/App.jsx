@@ -224,43 +224,15 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white font-sans">
+      <div className="min-h-screen flex flex-col items-center justify-center font-sans">
         <motion.div
           animate={{ rotate: 360 }}
           transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
           className="w-12 h-12 border-4 border-purple-500 border-t-transparent rounded-full mb-4"
         />
-        <p className="text-slate-400 text-sm font-bold">Loading Social Fusion...</p>
+        <p className="text-slate-500 dark:text-slate-400 text-sm font-bold">Loading Social Fusion...</p>
       </div>
     );
-  }
-
-  if ((!token || !user) && !guestMode) {
-    return (
-      <div className="relative">
-        <div className="fixed top-4 right-4 z-50">
-          <motion.button
-            whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
-            whileTap={{ scale: 0.92 }}
-            transition={{ type: "spring", stiffness: 600, damping: 28 }}
-            onClick={() => setGuestMode(true)}
-            className="px-4 py-2 rounded-xl bg-purple-600/40 border border-purple-400/50 text-purple-200 hover:text-white font-extrabold text-xs shadow-lg backdrop-blur-md"
-          >
-            Explore as Guest Preview Mode
-          </motion.button>
-        </div>
-        <Auth onAuthSuccess={handleAuthSuccess} />
-      </div>
-    );
-  }
-
-  // STAGE 3: Dynamic Single Sign-In Role Routing
-  if (user && user.role === 'creator') {
-    return <CreatorDashboard currentUser={user} token={token} onLogout={handleLogout} />;
-  }
-
-  if (user && user.role === 'admin') {
-    return <AdminDashboard currentUser={user} token={token} onLogout={handleLogout} />;
   }
 
   const navItems = [
@@ -312,7 +284,7 @@ export default function App() {
         />
       </div>
 
-      {/* Top Header Bar */}
+      {/* Universal Top Header Bar */}
       <Navbar
         user={user}
         guestMode={guestMode}
@@ -336,19 +308,22 @@ export default function App() {
         onExitGuestMode={() => setGuestMode(false)}
       />
 
-      {/* Main Layout Area */}
-      <div className="flex-1 flex overflow-hidden z-10">
-        {currentView === 'admin' ? (
-          <div className="flex-1 p-6 overflow-y-auto">
-            <AdminDashboard currentUser={user} token={token} onLogout={handleLogout} />
-          </div>
-        ) : currentView === 'creator' ? (
-          <div className="flex-1 p-6 overflow-y-auto">
-            <CreatorDashboard currentUser={user} token={token} onLogout={handleLogout} />
-          </div>
-        ) : (
-          <>
-            {/* Navigation Sidebar */}
+      {/* Main View Area (Protected underneath fixed top-0 navbar) */}
+      {(!token || !user) && !guestMode ? (
+        <div className="flex-1 flex items-center justify-center p-4 pt-24 pb-12 z-10 overflow-y-auto w-full min-h-screen">
+          <Auth onAuthSuccess={handleAuthSuccess} onGuestMode={() => setGuestMode(true)} />
+        </div>
+      ) : currentView === 'admin' ? (
+        <div className="flex-1 p-6 pt-20 pb-12 overflow-y-auto z-10 w-full min-h-screen">
+          <AdminDashboard currentUser={user} token={token} onLogout={handleLogout} />
+        </div>
+      ) : currentView === 'creator' ? (
+        <div className="flex-1 p-6 pt-20 pb-12 overflow-y-auto z-10 w-full min-h-screen">
+          <CreatorDashboard currentUser={user} token={token} onLogout={handleLogout} />
+        </div>
+      ) : (
+        <div className="flex-1 flex pt-16 overflow-hidden z-10 w-full">
+          {/* Navigation Sidebar */}
             <aside className="w-64 p-4 flex flex-col justify-between hidden md:flex shrink-0 bg-white/35 dark:bg-slate-950/35 backdrop-blur-3xl border-r border-white/30 dark:border-white/10">
               <div className="space-y-2">
                 <p className="px-3 text-[11px] font-extrabold uppercase tracking-wider text-purple-500 dark:text-purple-400 mb-2">
@@ -445,9 +420,8 @@ export default function App() {
                 </motion.div>
               </AnimatePresence>
             </main>
-          </>
-        )}
-      </div>
+        </div>
+      )}
 
       {user && (
         <ProfileModal

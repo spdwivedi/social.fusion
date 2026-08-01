@@ -36,10 +36,16 @@ export default function Navbar({
   onLogout,
   onExitGuestMode
 }) {
+  // Determine exact Header State
+  const isAuthPage = !user && !guestMode;
+  const isGuestPage = !user && guestMode;
+  const isAuthenticated = Boolean(user);
+
   return (
-    <header className="h-16 px-6 flex items-center justify-between sticky top-0 z-40 shadow-lg bg-white/40 dark:bg-slate-950/40 backdrop-blur-3xl border-b border-white/30 dark:border-white/10 shrink-0">
-      {/* Brand & View Switcher */}
+    <header className="fixed top-0 left-0 right-0 z-50 h-16 px-6 flex items-center justify-between backdrop-blur-xl border-b transition-all duration-300 bg-white/80 dark:bg-slate-950/80 border-slate-200/80 dark:border-slate-800/80 shadow-lg shrink-0">
+      {/* LEFT SECTION */}
       <div className="flex items-center gap-3">
+        {/* Logo */}
         <div className="p-2 rounded-xl bg-gradient-to-tr from-rose-500 via-purple-600 to-cyan-500 shadow-lg shadow-purple-500/20">
           <Layers className="w-5 h-5 text-white" />
         </div>
@@ -47,15 +53,31 @@ export default function Navbar({
           social.fusion
         </span>
 
-        {guestMode && (
+        {/* STATE B Badge: Guest Preview Mode */}
+        {isGuestPage && (
           <span className="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-xs font-extrabold animate-pulse">
             Guest Preview Mode
           </span>
         )}
 
-        {/* Role View Switcher Pills */}
-        {!guestMode && user && (user.role === 'admin' || user.role === 'creator' || user.role === 'supreme_creator') && (
-          <div className="flex items-center gap-1 p-1 rounded-2xl glass-panel border border-white/10 text-xs font-extrabold ml-4">
+        {/* STATE C Badge: Active User Role */}
+        {isAuthenticated && (
+          <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${
+            user.role === 'supreme_creator'
+              ? 'bg-gradient-to-r from-amber-500/20 to-cyan-500/20 border-cyan-500/40 text-cyan-600 dark:text-cyan-300'
+              : user.role === 'creator'
+              ? 'bg-purple-500/20 border-purple-500/40 text-purple-600 dark:text-purple-300'
+              : user.role === 'admin'
+              ? 'bg-rose-500/20 border-rose-500/40 text-rose-600 dark:text-rose-300'
+              : 'bg-indigo-500/20 border-indigo-500/40 text-indigo-600 dark:text-indigo-300'
+          }`}>
+            {user.role === 'supreme_creator' ? '⚡ Supreme Creator' : user.role === 'creator' ? '⚡ Creator' : user.role === 'admin' ? '🛡️ Admin' : '👤 User'}
+          </span>
+        )}
+
+        {/* STATE C Center View Switcher Pills */}
+        {isAuthenticated && (user.role === 'admin' || user.role === 'creator' || user.role === 'supreme_creator') && (
+          <div className="flex items-center gap-1 p-1 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-xs font-extrabold ml-2">
             <button
               onClick={() => setCurrentView('user')}
               className={`px-3 py-1 rounded-xl transition-all ${
@@ -92,8 +114,8 @@ export default function Navbar({
         )}
       </div>
 
-      {/* Global Search Bar */}
-      {!guestMode && user && currentView === 'user' && (
+      {/* CENTER SECTION: Global Search Bar (State C User View) */}
+      {isAuthenticated && currentView === 'user' && (
         <div className="relative hidden md:block w-72">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
@@ -101,14 +123,14 @@ export default function Navbar({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search users by name, email..."
-            className="w-full border rounded-2xl py-2 pl-10 pr-4 text-xs font-semibold transition-all focus:outline-none focus:border-purple-500 shadow-inner"
+            className="w-full rounded-2xl py-2 pl-10 pr-4 text-xs font-semibold bg-slate-50 dark:bg-slate-900/80 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-purple-500 transition-all shadow-inner"
           />
 
-          {searchQuery.trim().length > 0 && (
+          {searchQuery && searchQuery.trim().length > 0 && (
             <div className="absolute top-12 left-0 right-0 glass-panel rounded-2xl p-2 shadow-2xl z-50 max-h-72 overflow-y-auto space-y-1">
               {isSearching ? (
                 <p className="text-xs text-slate-400 p-2 text-center font-bold">Searching...</p>
-              ) : searchResults.length > 0 ? (
+              ) : searchResults && searchResults.length > 0 ? (
                 searchResults.map((u) => (
                   <div
                     key={u._id}
@@ -148,21 +170,22 @@ export default function Navbar({
         </div>
       )}
 
-      {/* Action Controls */}
-      <div className="flex items-center gap-3">
-        {!guestMode && user && currentView === 'user' && (
+      {/* RIGHT UTILITY CONTROL CLUSTER */}
+      <div className="flex items-center gap-2.5">
+        {/* State C Controls */}
+        {isAuthenticated && currentView === 'user' && (
           <motion.button
             whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
             whileTap={{ scale: 0.92 }}
             transition={{ type: "spring", stiffness: 600, damping: 28 }}
             onClick={onOpenGlobalCamera}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25"
           >
             <Camera className="w-4 h-4" /> Camera
           </motion.button>
         )}
 
-        {!guestMode && user && (
+        {isAuthenticated && (
           <NotificationCenter
             token={token}
             socket={socket}
@@ -170,19 +193,20 @@ export default function Navbar({
           />
         )}
 
-        {!guestMode && user && (
+        {isAuthenticated && (
           <motion.button
             whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
             whileTap={{ scale: 0.92 }}
             transition={{ type: "spring", stiffness: 600, damping: 28 }}
             onClick={onOpenFriendsModal}
             title="Friends & Request Center"
-            className="p-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 transition-all border border-purple-500/20 relative"
+            className="p-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 transition-all border border-purple-500/20 relative"
           >
             <Users className="w-4 h-4" />
           </motion.button>
         )}
 
+        {/* Universal Theme Toggle Button (ALWAYS Present in State A, B, and C) */}
         <motion.button
           whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
           whileTap={{ scale: 0.92 }}
@@ -194,7 +218,21 @@ export default function Navbar({
           {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-purple-600" />}
         </motion.button>
 
-        {guestMode ? (
+        {/* STATE A: Auth Page Action */}
+        {isAuthPage && (
+          <motion.button
+            whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+            whileTap={{ scale: 0.92 }}
+            transition={{ type: "spring", stiffness: 600, damping: 28 }}
+            onClick={onExitGuestMode}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-purple-600/30 hover:bg-purple-600 text-purple-600 dark:text-purple-300 hover:text-white border border-purple-500/40 text-xs font-extrabold shadow-lg transition-all"
+          >
+            Explore as Guest Preview Mode →
+          </motion.button>
+        )}
+
+        {/* STATE B: Guest Mode Action */}
+        {isGuestPage && (
           <motion.button
             whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
             whileTap={{ scale: 0.92 }}
@@ -204,49 +242,54 @@ export default function Navbar({
           >
             <LogIn className="w-3.5 h-3.5" /> Sign In / Register
           </motion.button>
-        ) : (
-          <div className="flex items-center gap-3 pl-2 border-l border-white/20">
-            <motion.button
-              whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
-              whileTap={{ scale: 0.92 }}
-              transition={{ type: "spring", stiffness: 600, damping: 28 }}
-              onClick={onOpenProfile}
-              className="flex items-center gap-2 p-1.5 rounded-xl border border-purple-500/20 transition-all text-left glass-card"
-            >
-              <div className="w-7 h-7 rounded-full bg-purple-500 overflow-hidden">
-                <img
-                  src={user.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'}
-                  alt={user.username}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <span className="text-xs font-extrabold hidden sm:block">{user.name || user.username}</span>
-            </motion.button>
+        )}
 
-            {/* Persistent ⚙️ Settings Gear Button */}
+        {/* STATE C: Authenticated User Controls */}
+        {isAuthenticated && (
+          <>
+            {/* Position 2: ⚙️ Settings Gear Button */}
             <motion.button
               whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
               whileTap={{ scale: 0.92 }}
               transition={{ type: "spring", stiffness: 600, damping: 28 }}
               onClick={onOpenSettings}
-              className="p-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 transition-all border border-purple-500/20"
+              className="p-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-300 transition-all border border-purple-500/20"
               title="System Settings"
             >
-              <Settings className="w-4 h-4 text-purple-300 dark:text-purple-300" />
+              <Settings className="w-4 h-4" />
             </motion.button>
 
-            {/* Persistent 🚪 Sign Out Button */}
-            <motion.button
-              whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
-              whileTap={{ scale: 0.92 }}
-              transition={{ type: "spring", stiffness: 600, damping: 28 }}
-              onClick={onLogout}
-              className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 transition-all border border-rose-500/20"
-              title="Sign Out"
-            >
-              <LogOut className="w-4 h-4" />
-            </motion.button>
-          </div>
+            {/* Position 3: Profile Avatar & Sign Out */}
+            <div className="flex items-center gap-2 pl-2 border-l border-slate-300 dark:border-white/20">
+              <motion.button
+                whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+                whileTap={{ scale: 0.92 }}
+                transition={{ type: "spring", stiffness: 600, damping: 28 }}
+                onClick={onOpenProfile}
+                className="flex items-center gap-2 p-1.5 rounded-xl border border-purple-500/20 transition-all text-left glass-card"
+              >
+                <div className="w-7 h-7 rounded-full bg-purple-500 overflow-hidden">
+                  <img
+                    src={user.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'}
+                    alt={user.username}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <span className="text-xs font-extrabold hidden sm:block text-slate-900 dark:text-slate-100">{user.name || user.username}</span>
+              </motion.button>
+
+              <motion.button
+                whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+                whileTap={{ scale: 0.92 }}
+                transition={{ type: "spring", stiffness: 600, damping: 28 }}
+                onClick={onLogout}
+                className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 transition-all border border-rose-500/20"
+                title="Sign Out"
+              >
+                <LogOut className="w-4 h-4" />
+              </motion.button>
+            </div>
+          </>
         )}
       </div>
     </header>

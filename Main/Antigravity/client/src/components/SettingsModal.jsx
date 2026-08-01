@@ -17,15 +17,19 @@ import {
   HardDrive,
   Mail,
   Smartphone,
-  KeyRound
+  KeyRound,
+  Sun,
+  Moon
 } from 'lucide-react';
 import axios from 'axios';
 import { useToast } from '../context/ToastContext';
+import { useTheme } from '../context/ThemeContext';
 
 const API_URL = `${import.meta.env.VITE_API_URL || 'https://api-social-fusion.spdwivedi.me'}/api`;
 
 export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUser }) {
   const { showToast } = useToast();
+  const { theme, toggleTheme } = useTheme();
   const [activeSection, setActiveSection] = useState('privacy');
   const [readReceipts, setReadReceipts] = useState(true);
   const [locationMode, setLocationMode] = useState(user?.locationUpdateMode || '5min');
@@ -333,7 +337,7 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
                   </div>
 
                   <form onSubmit={handleUpgradeSupreme} className="p-4 glass-card rounded-2xl border border-amber-500/30 space-y-3">
-                    <label className="block text-xs font-bold text-slate-300">
+                    <label className="block text-xs font-bold text-slate-700 light:text-slate-700 dark:text-slate-300">
                       Supreme Creator Passcode Upgrade
                     </label>
                     <input
@@ -341,7 +345,7 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
                       value={supremePasscode}
                       onChange={(e) => setSupremePasscode(e.target.value)}
                       placeholder="SuryaCreatorSF1#8#2026"
-                      className="w-full border rounded-xl py-2 px-3 text-xs font-mono font-bold bg-slate-900/60 border-white/10 text-white focus:outline-none focus:border-amber-400"
+                      className="w-full border rounded-xl py-2 px-3 text-xs font-mono font-bold bg-slate-50 light:bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700 focus:outline-none focus:border-amber-400 transition-all"
                     />
                     <motion.button
                       whileHover={{ scale: 1.03 }}
@@ -358,8 +362,25 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
               {activeSection === 'privacy' && (
                 <div className="space-y-4">
                   <h4 className="font-extrabold text-sm text-purple-400 uppercase tracking-wider">
-                    Privacy Controls
+                    Privacy Controls & Appearance
                   </h4>
+
+                  {/* Theme Toggle Option */}
+                  <div className="flex items-center justify-between p-4 glass-card rounded-2xl">
+                    <div>
+                      <p className="font-extrabold text-xs">Appearance Theme</p>
+                      <p className="text-[11px] text-slate-400 font-semibold">Switch between Dark Obsidian and Light Prism themes</p>
+                    </div>
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.92 }}
+                      onClick={toggleTheme}
+                      className="px-3.5 py-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-300 border border-purple-500/20 text-xs font-extrabold flex items-center gap-2"
+                    >
+                      {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-purple-600" />}
+                      <span>{theme === 'dark' ? '🌙 Dark Mode' : '☀️ Light Mode'}</span>
+                    </motion.button>
+                  </div>
 
                   {/* Read Receipts */}
                   <div className="flex items-center justify-between p-4 glass-card rounded-2xl">
@@ -388,7 +409,7 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
                           className={`py-2 rounded-xl font-extrabold transition-all border ${
                             locationMode === mode
                               ? 'bg-purple-600/40 border-purple-500 text-white shadow-lg'
-                              : 'border-white/10 text-slate-400 hover:bg-purple-500/10'
+                              : 'border-slate-300 dark:border-white/10 text-slate-600 dark:text-slate-400 hover:bg-purple-500/10'
                           }`}
                         >
                           {mode === '5min' ? 'Every 5 Min' : mode === '5sec' ? 'Every 5 Sec' : 'Ghost / Off'}
@@ -412,7 +433,7 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
                         type="button"
                         onClick={() => setContactType('email')}
                         className={`flex-1 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition-all ${
-                          contactType === 'email' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-400 bg-slate-900/50'
+                          contactType === 'email' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-900/50'
                         }`}
                       >
                         <Mail className="w-4 h-4" /> Email Verification
@@ -421,7 +442,7 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
                         type="button"
                         onClick={() => setContactType('phone')}
                         className={`flex-1 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition-all ${
-                          contactType === 'phone' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-400 bg-slate-900/50'
+                          contactType === 'phone' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-900/50'
                         }`}
                       >
                         <Smartphone className="w-4 h-4" /> Phone Verification
@@ -430,7 +451,7 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
 
                     {!contactOtpSent ? (
                       <form onSubmit={handleRequestContactOTP} className="space-y-3 pt-2">
-                        <label className="text-xs font-extrabold text-slate-300">
+                        <label className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
                           {contactType === 'email' ? 'New Email Address' : 'New Phone Number (+1...)'}
                         </label>
                         <input
@@ -438,7 +459,7 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
                           value={contactValue}
                           onChange={(e) => setContactValue(e.target.value)}
                           placeholder={contactType === 'email' ? 'newemail@example.com' : '+1234567890'}
-                          className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white focus:border-purple-500 focus:outline-none font-semibold"
+                          className="w-full bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-white/10 rounded-xl py-2.5 px-4 text-xs text-slate-900 dark:text-white focus:border-purple-500 focus:outline-none font-semibold transition-all"
                         />
                         <motion.button
                           whileHover={{ scale: 1.03 }}
@@ -467,14 +488,14 @@ export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUs
                           onChange={(e) => setOtpCode(e.target.value)}
                           placeholder="123456"
                           maxLength={6}
-                          className="w-full bg-slate-950/80 border border-purple-500/30 rounded-xl py-2.5 px-4 text-center font-mono font-bold tracking-widest text-sm text-white focus:border-cyan-500 focus:outline-none"
+                          className="w-full bg-slate-50 dark:bg-slate-950/80 border border-purple-500/30 rounded-xl py-2.5 px-4 text-center font-mono font-bold tracking-widest text-sm text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none transition-all"
                         />
 
                         <div className="flex gap-2">
                           <button
                             type="button"
                             onClick={() => setContactOtpSent(false)}
-                            className="flex-1 py-2 bg-slate-900 border border-white/10 rounded-xl text-xs font-bold text-slate-400 hover:text-white"
+                            className="flex-1 py-2 bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-white/10 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                           >
                             Cancel
                           </button>

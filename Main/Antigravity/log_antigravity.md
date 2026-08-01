@@ -552,3 +552,36 @@
 - **Database Collections Affected:** None
 - **Status / Verification:** Success
 ---
+### [TIMESTAMP: 2026-08-01 10:20:27] - Step 36
+- **User Prompt:** "Perform an automated, self-healing system refactor and code audit across ./client/src/ to resolve persistent UI, layout, theme, and view switcher bugs once and for all."
+- **Agent Action Taken:** Executed 5-Stage self-healing system refactor:
+  1. **Universal App Shell Layout**: Mounted `<Navbar/>` universally at the top of every page state (Auth, Guest Mode, User Feed, Admin Console, Creator Hub) in `App.jsx`. Added active role badges (`⚡ Supreme Creator`, `⚡ Creator`, `🛡️ Admin`, `👤 User`, `Guest Preview`) to Left Section of `Navbar.jsx`. Standardized Right Utility Cluster fixed order (`1. ☀️/🌙 Theme Toggle`, `2. ⚙️ Settings Gear`, `3. Profile Avatar / Sign Out`). Configured `currentView` in `App.jsx` so clicking `[ 🌐 User View ]` as an Admin or Creator seamlessly renders the full social workspace (feed, chats, reels, map).
+  2. **Theme Engine & Dual-Theme Classes**: Verified root `index.css` radial background gradients for `html.dark body` and `html.light body`. Converted hardcoded dark inputs and card containers across `Auth.jsx` and `SettingsModal.jsx` to adaptive dual-theme classes (`bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-700`).
+  3. **Settings Supreme Passcode Engine**: Integrated `useTheme` in `SettingsModal.jsx` adding an explicit Theme Toggle control under Privacy & Appearance. Verified Supreme Creator passcode upgrade box (`SuryaCreatorSF1#8#2026`) triggering `POST /api/auth/upgrade-supreme` with absolute immunity.
+  4. **Build Verification & Self-Healing**: Resolved JSX bracket mismatch in `App.jsx`. Executed `npm run build` in `./client/` (compiled cleanly in 575ms with 0 errors) and verified server syntax (`node -c server/server.js`).
+- **Files Created/Modified:**
+  - `client/src/components/Navbar.jsx` (Modified)
+  - `client/src/App.jsx` (Modified)
+  - `client/src/components/Auth.jsx` (Modified)
+  - `client/src/components/SettingsModal.jsx` (Modified)
+  - `log_antigravity.md` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-08-01 10:26:40] - Step 37
+- **User Prompt:** "Fix the Navbar Header State Machine, Fixed Position Layout, and Auth Page Overflow in ./client/src/components/Navbar.jsx, ./client/src/App.jsx, and ./client/src/components/Auth.jsx."
+- **Agent Action Taken:** Executed 3-stage refactor:
+  1. **Strict Navbar Header State Machine**: Refactored `Navbar.jsx` to enforce 3 mutually exclusive header states:
+     - **State A (Auth Page - `!user && !guestMode`)**: Logo on left, empty center, `☀️/🌙 Theme Toggle` + `Explore as Guest Preview Mode →` on right. (Purged duplicate inner header from `Auth.jsx`).
+     - **State B (Guest Mode - `!user && guestMode`)**: Logo + `Guest Preview Mode` badge on left, empty center, `☀️/🌙 Theme Toggle` + `🔑 Sign In / Register` button on right.
+     - **State C (Authenticated - `user`)**: Logo + Role Badge on left, View Switcher + Search Bar in center, Camera/Notifications/Friends/Theme/Settings/Profile/SignOut on right.
+  2. **Fixed Header & Page Scroll Protection**: Applied `fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b bg-white/80 dark:bg-slate-950/80 border-slate-200/80 dark:border-slate-800/80` to `<Navbar />`. Applied `pt-24 pb-12` padding protection to `Auth.jsx` and main view containers in `App.jsx` (`pt-20 pb-12` / `pt-16`) preventing navbar overlap during form scrolling.
+  3. **Build Verification & Logging**: Compiled `./client/` (`npm run build` built cleanly in 605ms with 0 errors) and verified server syntax (`node -c server/server.js`).
+- **Files Created/Modified:**
+  - `client/src/components/Navbar.jsx` (Modified)
+  - `client/src/App.jsx` (Modified)
+  - `client/src/components/Auth.jsx` (Modified)
+  - `log_antigravity.md` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---
