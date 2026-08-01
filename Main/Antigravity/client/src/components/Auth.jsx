@@ -328,7 +328,7 @@ export default function Auth({ onAuthSuccess, onGuestMode }) {
  <motion.div
  initial={{ opacity: 0, scale: 0.95, y: 20 }}
  animate={{ opacity: 1, scale: 1, y: 0 }}
- className="w-full max-w-md mx-auto p-8 rounded-3xl relative z-10 bg-amber-100/30 border-white/50 dark:border-slate-800/60 backdrop-blur-2xl text-slate-950 shadow-2xl shadow-orange-500/10 dark:bg-slate-950/60 dark:border-slate-800/60 dark:text-slate-100"
+ className="w-full max-w-md mx-auto rounded-3xl bg-white/60 dark:bg-slate-900/80 backdrop-blur-2xl border border-white/80 dark:border-slate-800 text-slate-950 dark:text-slate-100 shadow-2xl p-6 sm:p-8 space-y-6 relative z-10 overflow-hidden"
  >
  {/* VIEW 1: Pending Registration OTP Modal View */}
  {pendingRegistration ? (
@@ -732,7 +732,19 @@ export default function Auth({ onAuthSuccess, onGuestMode }) {
  )}
  </>
  )}
- </motion.div>
- </div>
+ 
+        {/* Prominent Mobile-Friendly Guest Entry Button */}
+        <div className="pt-2 border-t border-slate-300/40 dark:border-slate-700/50 mt-4">
+          <button
+            type="button"
+            onClick={onGuestMode}
+            className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-pink-500 text-white font-extrabold text-sm shadow-lg shadow-orange-500/25 hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2"
+          >
+            <Sparkles className="w-4 h-4 fill-white animate-pulse"/>
+            <span>Explore as Guest (Guest Preview Mode)</span>
+          </button>
+        </div>
+      </motion.div>
+    </div>
  );
 }

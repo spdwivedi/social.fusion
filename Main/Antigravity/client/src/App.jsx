@@ -97,28 +97,34 @@ export default function App() {
       const newSocket = io(SOCKET_URL, {
         auth: { userId: user._id }
       });
-      newSocket.setMaxListeners(30);
-      newSocket.on('connect', () => setIsConnected(true));
-      newSocket.on('disconnect', () => setIsConnected(false));
-      newSocket.on('receive_message', () => {
-        if (activeTab !== 'chats') {
-          setUnreadTabs((prev) => ({ ...prev, chats: prev.chats + 1 }));
+      try {
+        if (newSocket && typeof newSocket.setMaxListeners === 'function') {
+          newSocket.setMaxListeners(30);
         }
-      });
-      newSocket.on('receive_snap', () => {
-        if (activeTab !== 'chats') {
-          setUnreadTabs((prev) => ({ ...prev, chats: prev.chats + 1 }));
-        }
-      });
-      newSocket.on('incoming_call', ({ fromUserId, callerInfo, signalData, callType }) => {
-        setCallData({
-          callType: callType || 'video',
-          isIncoming: true,
-          targetUser: callerInfo || { _id: fromUserId, username: 'Incoming Caller' },
-          signalData
+        newSocket.on('connect', () => setIsConnected(true));
+        newSocket.on('disconnect', () => setIsConnected(false));
+        newSocket.on('receive_message', () => {
+          if (activeTab !== 'chats') {
+            setUnreadTabs((prev) => ({ ...prev, chats: prev.chats + 1 }));
+          }
         });
-        setIsCallOpen(true);
-      });
+        newSocket.on('receive_snap', () => {
+          if (activeTab !== 'chats') {
+            setUnreadTabs((prev) => ({ ...prev, chats: prev.chats + 1 }));
+          }
+        });
+        newSocket.on('incoming_call', ({ fromUserId, callerInfo, signalData, callType }) => {
+          setCallData({
+            callType: callType || 'video',
+            isIncoming: true,
+            targetUser: callerInfo || { _id: fromUserId, username: 'Incoming Caller' },
+            signalData
+          });
+          setIsCallOpen(true);
+        });
+      } catch (err) {
+        console.error('Socket setup error:', err);
+      }
       setSocket(newSocket);
       return () => {
         newSocket.off('connect');
@@ -339,7 +345,7 @@ export default function App() {
           </aside>
 
           {/* Workspace Display Container */}
-          <main className="flex-1 bg-transparent p-4 sm:p-6 overflow-hidden relative flex flex-col">
+          <main className="flex-1 bg-transparent p-4 sm:p-6 pb-24 md:pb-6 overflow-hidden relative flex flex-col">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
@@ -426,9 +432,10 @@ export default function App() {
         />
       )}
       
+      
       {/* Floating Mobile Bottom Navigation Bar */}
-      {user && !guestMode && (
-        <nav className="fixed bottom-3 left-3 right-3 z-50 md:hidden bg-white/70 dark:bg-slate-900/90 backdrop-blur-2xl border border-white/80 dark:border-slate-800 rounded-2xl p-2 shadow-2xl flex items-center justify-around">
+      {(user || guestMode) && (
+        <nav className="fixed bottom-3 left-3 right-3 z-50 md:hidden bg-white/80 dark:bg-slate-900/90 backdrop-blur-2xl border border-white/90 dark:border-slate-800 rounded-2xl p-2 shadow-2xl flex items-center justify-around">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -439,8 +446,8 @@ export default function App() {
                 onClick={() => setActiveTab(item.id)}
                 className={`relative flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition-all ${
                   isActive
-                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold shadow-md'
-                    : 'text-slate-700 dark:text-slate-300'
+                    ? 'bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white font-bold shadow-md'
+                    : 'text-slate-800 dark:text-slate-200'
                 }`}
               >
                 <Icon className="w-5 h-5"/>

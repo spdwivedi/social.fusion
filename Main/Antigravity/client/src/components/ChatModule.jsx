@@ -5,7 +5,8 @@ import {
   Send, 
   Paperclip, 
   Camera, 
-  MoreVertical, 
+  MoreVertical,
+  Users, 
   Phone, 
   Video, 
   Circle,
@@ -21,7 +22,7 @@ import { formatLastSeen } from '../utils/formatLastSeen';
 
 const API_URL = `${import.meta.env.VITE_API_URL || 'https://api-social-fusion.spdwivedi.me'}/api`;
 
-export default function ChatModule({ currentUser, socket, token, onSelectUser, onStartCall }) {
+export default function ChatModule({ currentUser, socket, token, onSelectUser, onStartCall, onOpenFriendsModal }) {
   const { showToast } = useToast();
   const [conversations, setConversations] = useState([]);
   const [activeChat, setActiveChat] = useState(null);
@@ -66,7 +67,8 @@ export default function ChatModule({ currentUser, socket, token, onSelectUser, o
 
   useEffect(() => {
     if (socket) {
-      if (typeof socket.setMaxListeners === 'function') {
+      try {
+        if (typeof socket.setMaxListeners === 'function') {
         socket.setMaxListeners(30);
       }
       const onReceiveMessage = (data) => {
@@ -109,6 +111,9 @@ export default function ChatModule({ currentUser, socket, token, onSelectUser, o
       socket.on('user_typing', onUserTyping);
       socket.on('user_stop_typing', onUserStopTyping);
       socket.on('user_status_change', onUserStatusChange);
+      } catch (err) {
+        console.error('ChatModule socket setup error:', err);
+      }
       return () => {
         socket.off('receive_message', onReceiveMessage);
         socket.off('user_typing', onUserTyping);
@@ -255,6 +260,14 @@ export default function ChatModule({ currentUser, socket, token, onSelectUser, o
       <div className="w-80 bg-white/20 dark:bg-slate-900/40 border-r border-white/60 dark:border-slate-800/60 flex flex-col shrink-0">
         <div className="p-4 border-b border-white/60 dark:border-slate-800/60 space-y-3">
           <h3 className="font-extrabold text-lg text-slate-950 dark:text-slate-100">Direct Messages</h3>
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => onOpenFriendsModal && onOpenFriendsModal()}
+            className="w-full flex items-center justify-center gap-2 py-2 mt-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 text-xs font-bold transition-all"
+          >
+            <Users className="w-4 h-4" /> View Friends / Contacts
+          </motion.button>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"/>
             <input

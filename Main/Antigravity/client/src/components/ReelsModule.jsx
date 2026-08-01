@@ -215,7 +215,7 @@ export default function ReelsModule({ currentUser, token, onSelectUser }) {
  </div>
 
  {/* Snap-Y Vertical Reels Feed Container */}
- <div className="w-full h-[calc(100vh-120px)] overflow-y-scroll snap-y snap-mandatory scrollbar-none py-2 space-y-6">
+ <div className="w-full h-[calc(100vh-120px)] snap-container-y scrollbar-none py-2 space-y-6">
  {loading ? (
  <p className="text-center text-xs text-slate-400 py-24 font-bold">Loading Reels Feed...</p>
  ) : (
@@ -230,7 +230,7 @@ export default function ReelsModule({ currentUser, token, onSelectUser }) {
  return (
  <div
  key={reel._id}
- className="snap-start h-full w-full max-w-md mx-auto relative rounded-3xl overflow-hidden shadow-2xl bg-black border border-white/20 shrink-0 flex items-center justify-center group"
+ className="snap-child-center h-full w-full max-w-md mx-auto relative rounded-3xl overflow-hidden shadow-2xl bg-black border border-white/20 shrink-0 flex items-center justify-center group"
  >
  {ytId ? (
  <iframe

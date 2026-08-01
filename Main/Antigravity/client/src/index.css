@@ -251,3 +251,12 @@
   backdrop-filter: blur(16px) !important;
   border-radius: 1rem !important;
 }
+.snap-container-y {
+  scroll-snap-type: y mandatory;
+  overflow-y: scroll;
+  -webkit-overflow-scrolling: touch;
+}
+.snap-child-center {
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}

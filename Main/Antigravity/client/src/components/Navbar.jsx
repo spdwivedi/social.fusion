@@ -10,7 +10,9 @@ import {
  LogIn, 
  Settings, 
  LogOut,
- UserPlus
+ UserPlus,
+  MoreVertical,
+  X
 } from 'lucide-react';
 import NotificationCenter from './NotificationCenter';
 
@@ -38,6 +40,7 @@ export default function Navbar({
  onEnterGuestMode
 }) {
  const [localSearch, setLocalSearch] = useState(searchQuery || '');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
  useEffect(() => {
  setLocalSearch(searchQuery || '');
@@ -71,10 +74,15 @@ export default function Navbar({
 
  {/* STATE B Badge: Guest Preview Mode */}
  {isGuestPage && (
- <span className="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-xs font-extrabold animate-pulse">
- Guest Preview Mode
- </span>
- )}
+  <button
+    onClick={onExitGuestMode}
+    className="px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-500/50 text-amber-600 dark:text-amber-400 text-[10px] font-extrabold hover:bg-amber-500/30 flex items-center gap-1 transition-all"
+    title="Click to Exit Guest Mode"
+  >
+    <span>Guest Mode</span>
+    <span className="text-rose-500 ml-1">✕ Exit</span>
+  </button>
+)}
 
  {/* STATE C Badge: Active User Role */}
  {isAuthenticated && (
@@ -187,7 +195,7 @@ export default function Navbar({
  )}
 
  {/* RIGHT UTILITY CONTROL CLUSTER */}
- <div className="flex items-center gap-2.5">
+ <div className="hidden md:flex items-center gap-2.5">
  {/* State C Controls */}
  {isAuthenticated && currentView === 'user' && (
  <motion.button
@@ -307,7 +315,80 @@ export default function Navbar({
  </div>
  </>
  )}
- </div>
- </header>
+ 
+      {/* Mobile 3-Dot Menu Button */}
+      <motion.button
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.95 }}
+        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+        className="md:hidden p-2 rounded-xl bg-purple-500/10 text-slate-950 dark:text-slate-100 transition-all border border-purple-500/20"
+      >
+        {isMobileMenuOpen ? <X className="w-5 h-5" /> : <MoreVertical className="w-5 h-5" />}
+      </motion.button>
+      </div>
+
+      {/* Mobile Dropdown Modal */}
+      {isMobileMenuOpen && (
+        <div className="absolute top-16 left-0 right-0 p-4 z-50 md:hidden animate-fade-in">
+          <div className="bg-white/80 dark:bg-slate-900/90 backdrop-blur-2xl border border-white/60 dark:border-slate-800 rounded-3xl p-4 shadow-2xl flex flex-col gap-3">
+            
+            {/* Theme Toggle */}
+            <button
+              onClick={() => { toggleTheme(); setIsMobileMenuOpen(false); }}
+              className="flex items-center gap-3 p-3 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-slate-950 dark:text-slate-100 font-bold text-sm transition-all"
+            >
+              {theme === 'dark' ? <Sun className="w-5 h-5 text-amber-400"/> : <Moon className="w-5 h-5 text-purple-600"/>}
+              Toggle Theme ({theme === 'dark' ? 'Light' : 'Dark'})
+            </button>
+
+            {isAuthenticated && (
+              <>
+                <button
+                  onClick={() => { onOpenSettings(); setIsMobileMenuOpen(false); }}
+                  className="flex items-center gap-3 p-3 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 font-bold text-sm transition-all"
+                >
+                  <Settings className="w-5 h-5"/> Settings
+                </button>
+                <button
+                  onClick={() => { onOpenProfile(); setIsMobileMenuOpen(false); }}
+                  className="flex items-center gap-3 p-3 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 font-bold text-sm transition-all"
+                >
+                  <div className="w-5 h-5 rounded-full overflow-hidden bg-purple-500">
+                    <img src={user.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'} className="w-full h-full object-cover"/>
+                  </div>
+                  My Profile
+                </button>
+                <button
+                  onClick={() => { onLogout(); setIsMobileMenuOpen(false); }}
+                  className="flex items-center gap-3 p-3 rounded-xl bg-rose-500/10 text-rose-500 font-bold text-sm transition-all"
+                >
+                  <LogOut className="w-5 h-5"/> Sign Out
+                </button>
+              </>
+            )}
+
+            
+            {isAuthPage && (
+              <button
+                onClick={() => { onEnterGuestMode(); setIsMobileMenuOpen(false); }}
+                className="flex items-center justify-center gap-2 p-3 rounded-xl bg-purple-600/30 text-purple-600 dark:text-purple-300 font-bold text-sm border border-purple-500/40 shadow-lg"
+              >
+                <LogIn className="w-4 h-4"/> Enter Guest Mode
+              </button>
+            )}
+            {isGuestPage && (
+              <button
+                onClick={() => { onExitGuestMode(); setIsMobileMenuOpen(false); }}
+                className="flex items-center justify-center gap-2 p-3 rounded-xl bg-purple-600 text-white font-bold text-sm shadow-lg"
+              >
+                <LogIn className="w-4 h-4"/> Exit Guest Mode / Sign In
+              </button>
+            )}
+  
+          </div>
+        </div>
+      )}
+  
+    </header>
  );
 }
