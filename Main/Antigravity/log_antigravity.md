@@ -388,3 +388,27 @@
 - **Database Collections Affected:** users, auditlogs, messages, posts, snaps
 - **Status / Verification:** Success
 ---
+### [TIMESTAMP: 2026-08-01 07:54:16] - Step 27
+- **User Prompt:** "Purge hardcoded localhost API endpoints in ./client/src/."
+- **Agent Action Taken:** Replaced all hardcoded `http://localhost:5000` and `localhost:5000` endpoints across 14 components in `./client/src/` with environment variables (`import.meta.env.VITE_API_URL` and `import.meta.env.VITE_SOCKET_URL`) falling back to `https://api-social-fusion.spdwivedi.me`. Created `client/src/config/api.js` for centralized URL configuration. Updated share links to use `window.location.origin`. Verified zero remaining localhost references via recursive regex scan. Ran `npm run build` in `./client/` (compiled cleanly in 599ms with 0 errors).
+- **Files Created/Modified:**
+  - `client/src/config/api.js` (Created)
+  - `client/src/App.jsx` (Modified)
+  - `client/src/components/AdminDashboard.jsx` (Modified)
+  - `client/src/components/Auth.jsx` (Modified)
+  - `client/src/components/CameraModal.jsx` (Modified)
+  - `client/src/components/ChatModule.jsx` (Modified)
+  - `client/src/components/CreatorDashboard.jsx` (Modified)
+  - `client/src/components/FeedModule.jsx` (Modified)
+  - `client/src/components/FriendsModal.jsx` (Modified)
+  - `client/src/components/MapModule.jsx` (Modified)
+  - `client/src/components/NotificationCenter.jsx` (Modified)
+  - `client/src/components/ProfileModal.jsx` (Modified)
+  - `client/src/components/ReelsModule.jsx` (Modified)
+  - `client/src/components/SettingsModal.jsx` (Modified)
+  - `client/src/components/SnapModule.jsx` (Modified)
+  - `client/src/components/UserProfileModal.jsx` (Modified)
+  - `log_antigravity.md` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---

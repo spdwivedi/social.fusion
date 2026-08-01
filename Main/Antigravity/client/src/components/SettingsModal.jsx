@@ -22,7 +22,7 @@ import {
 import axios from 'axios';
 import { useToast } from '../context/ToastContext';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = `${import.meta.env.VITE_API_URL || 'https://api-social-fusion.spdwivedi.me'}/api`;
 
 export default function SettingsModal({ isOpen, onClose, user, token, onUpdateUser }) {
   const { showToast } = useToast();

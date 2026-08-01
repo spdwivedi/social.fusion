@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import axios from 'axios';
 
-const API_URL = 'http://localhost:5000/api/auth';
+const API_URL = `${import.meta.env.VITE_API_URL || 'https://api-social-fusion.spdwivedi.me'}/api/auth`;
 
 export default function Auth({ onAuthSuccess }) {
   const enableAdmin = import.meta.env.VITE_ENABLE_ADMIN_REGISTRATION === 'true' || import.meta.env.VITE_ENABLE_ADMIN_REGISTRATION === true;

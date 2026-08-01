@@ -21,7 +21,7 @@ import CameraModal from './CameraModal';
 import { useToast } from '../context/ToastContext';
 import { formatLastSeen } from '../utils/formatLastSeen';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = `${import.meta.env.VITE_API_URL || 'https://api-social-fusion.spdwivedi.me'}/api`;
 
 export default function ChatModule({ currentUser, socket, token, onSelectUser, onStartCall }) {
   const { showToast } = useToast();

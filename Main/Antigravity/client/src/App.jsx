@@ -45,8 +45,8 @@ import ReelsModule from './components/ReelsModule';
 import { useTheme } from './context/ThemeContext';
 import { useToast } from './context/ToastContext';
 
-const API_URL = 'http://localhost:5000/api';
-const SOCKET_URL = 'http://localhost:5000';
+const API_URL = `${import.meta.env.VITE_API_URL || 'https://api-social-fusion.spdwivedi.me'}/api`;
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'https://api-social-fusion.spdwivedi.me';
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();

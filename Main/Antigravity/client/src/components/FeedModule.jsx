@@ -16,7 +16,7 @@ import axios from 'axios';
 import CameraModal from './CameraModal';
 import { useToast } from '../context/ToastContext';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = `${import.meta.env.VITE_API_URL || 'https://api-social-fusion.spdwivedi.me'}/api`;
 
 export default function FeedModule({ currentUser, token, onSelectUser }) {
   const { showToast } = useToast();
@@ -145,7 +145,7 @@ export default function FeedModule({ currentUser, token, onSelectUser }) {
   };
 
   const handleShare = (postId) => {
-    navigator.clipboard.writeText(`http://localhost:5173/post/${postId}`);
+    navigator.clipboard.writeText(`${window.location.origin}/post/${postId}`);
     showToast('Post link copied to clipboard!', 'info');
   };
 

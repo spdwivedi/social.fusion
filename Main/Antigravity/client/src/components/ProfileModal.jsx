@@ -4,7 +4,7 @@ import { X, Camera, Upload, User, FileText, MapPin, Check, Sparkles } from 'luci
 import axios from 'axios';
 import CameraModal from './CameraModal';
 
-const API_URL = 'http://localhost:5000/api/auth';
+const API_URL = `${import.meta.env.VITE_API_URL || 'https://api-social-fusion.spdwivedi.me'}/api/auth`;
 
 export default function ProfileModal({ isOpen, onClose, user, token, onProfileUpdate }) {
   const [username, setUsername] = useState(user?.username || '');

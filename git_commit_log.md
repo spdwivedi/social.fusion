@@ -216,3 +216,24 @@ Date:   Sat Aug 1 06:29:25 2026 +0530
  5 files changed, 57 insertions(+), 139 deletions(-)
 
 ---
+
+### [2026-08-01 07:38:16] Commit on branch: **experiment/antigravity**
+commit d606551bee7b20ce114df1d4f3585b15ba9b62f5
+Author: spdwivedi <suryaprakashsep2001@gmail.com>
+Date:   Sat Aug 1 07:38:16 2026 +0530
+
+    feat: resolve OTP modal flow, harden SMTP fallback, auto-index schemas & add storage test endpoints
+
+ Main/Antigravity/client/src/components/Auth.jsx    | 508 ++++++++++++++-------
+ .../client/src/components/SettingsModal.jsx        | 180 +++++++-
+ Main/Antigravity/log_antigravity.md                |  33 +-
+ .../server/controllers/authController.js           | 101 +++-
+ Main/Antigravity/server/models/AuditLog.js         |   4 +
+ Main/Antigravity/server/models/Message.js          |   3 +
+ Main/Antigravity/server/models/Post.js             |   4 +
+ Main/Antigravity/server/models/Snap.js             |   3 +
+ Main/Antigravity/server/services/otpService.js     |  12 +-
+ git_commit_log.md                                  |  16 +
+ 10 files changed, 675 insertions(+), 189 deletions(-)
+
+---

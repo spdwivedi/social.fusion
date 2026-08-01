@@ -6,7 +6,7 @@ import { MapPin, Navigation, Compass, ShieldCheck, RefreshCw, Radio } from 'luci
 import axios from 'axios';
 import { useTheme } from '../context/ThemeContext';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = `${import.meta.env.VITE_API_URL || 'https://api-social-fusion.spdwivedi.me'}/api`;
 
 // Create custom animated div icon for map markers
 const createCustomIcon = (avatarUrl, isOnline, name) => {

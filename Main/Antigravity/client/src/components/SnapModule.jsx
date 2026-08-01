@@ -4,7 +4,7 @@ import { Camera, Plus, Eye, Clock, X, Flame, Check } from 'lucide-react';
 import axios from 'axios';
 import CameraModal from './CameraModal';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = `${import.meta.env.VITE_API_URL || 'https://api-social-fusion.spdwivedi.me'}/api`;
 
 export default function SnapModule({ currentUser, token }) {
   const [snaps, setSnaps] = useState([]);

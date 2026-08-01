@@ -19,7 +19,7 @@ import {
 import axios from 'axios';
 import { useToast } from '../context/ToastContext';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = `${import.meta.env.VITE_API_URL || 'https://api-social-fusion.spdwivedi.me'}/api`;
 
 function getYouTubeId(url) {
   if (!url) return null;
@@ -146,7 +146,7 @@ export default function ReelsModule({ currentUser, token, onSelectUser }) {
   };
 
   const handleShare = (reelId) => {
-    navigator.clipboard.writeText(`http://localhost:5173/reel/${reelId}`);
+    navigator.clipboard.writeText(`${window.location.origin}/reel/${reelId}`);
     showToast('Reel link copied to clipboard!', 'info');
   };
 
