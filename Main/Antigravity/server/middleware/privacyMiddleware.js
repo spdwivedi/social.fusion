@@ -44,10 +44,10 @@ const canAccessContent = async (req, res, next) => {
 const canDirectMessage = async (req, res, next) => {
   try {
     const currentUserId = req.user.id;
-    const recipientId = req.body.recipientId || req.params.recipientId || req.params.id;
+    const recipientId = (req.body && req.body.recipientId) || req.params.recipientId || req.params.id;
 
-    if (!recipientId) {
-      return res.status(400).json({ message: 'Recipient ID is required' });
+    if (!recipientId || !require('mongoose').Types.ObjectId.isValid(recipientId)) {
+      return res.status(400).json({ message: 'Valid Recipient ID is required' });
     }
 
     if (recipientId === currentUserId) {
@@ -64,8 +64,8 @@ const canDirectMessage = async (req, res, next) => {
     }
 
     if (recipient.isPrivate) {
-      const currentFollowsRecipient = (currentUser.following || []).some(id => id.toString() === recipientId.toString());
-      const recipientFollowsCurrent = (recipient.following || []).some(id => id.toString() === currentUserId.toString());
+      const currentFollowsRecipient = (currentUser.following || []).some(id => id && id.toString() === recipientId.toString());
+      const recipientFollowsCurrent = (recipient.following || []).some(id => id && id.toString() === currentUserId.toString());
 
       if (!currentFollowsRecipient || !recipientFollowsCurrent) {
         return res.status(403).json({

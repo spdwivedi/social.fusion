@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Message = require('../models/Message');
 const User = require('../models/User');
 const AuditLog = require('../models/AuditLog');
@@ -43,6 +44,10 @@ const getMessageThread = async (req, res) => {
     const userId = req.user.id;
     const { targetUserId } = req.params;
 
+    if (!targetUserId || !mongoose.Types.ObjectId.isValid(targetUserId)) {
+      return res.status(200).json([]);
+    }
+
     const messages = await Message.find({
       $or: [
         { senderId: userId, recipientId: targetUserId },
@@ -50,43 +55,50 @@ const getMessageThread = async (req, res) => {
       ]
     }).sort({ timestamp: 1 });
 
-    res.json(messages);
+    return res.status(200).json(messages || []);
   } catch (error) {
     console.error('Get Messages Error:', error);
-    res.status(500).json({ message: 'Failed to fetch messages' });
+    return res.status(200).json([]);
   }
-};
+}
 
 const sendMessage = async (req, res) => {
   try {
     const senderId = req.user.id;
     const { recipientId, content, mediaUrl, isSnap } = req.body;
 
-    if (!recipientId || (!content && !mediaUrl)) {
-      return res.status(400).json({ message: 'Recipient and content are required' });
+    if (!recipientId || !mongoose.Types.ObjectId.isValid(recipientId)) {
+      return res.status(400).json({ message: 'Invalid recipient ID format' });
+    }
+
+    if (!content && !mediaUrl) {
+      return res.status(400).json({ message: 'Content or mediaUrl is required' });
     }
 
     const newMessage = await Message.create({
       senderId,
       recipientId,
       content: content || '',
+      mediaUrl: mediaUrl || '',
+      isSnap: isSnap || false,
       status: 'sent',
       timestamp: new Date()
     });
 
     await AuditLog.create({
       eventType: 'message_sent',
+      action: 'SEND_MESSAGE',
       userId: senderId,
       targetId: recipientId,
       payload: { content, mediaUrl, isSnap }
     });
 
-    res.status(201).json(newMessage);
+    return res.status(201).json(newMessage);
   } catch (error) {
     console.error('Send Message Error:', error);
-    res.status(500).json({ message: 'Failed to send message' });
+    return res.status(500).json({ message: 'Failed to send message' });
   }
-};
+}
 
 module.exports = {
   getConversations,

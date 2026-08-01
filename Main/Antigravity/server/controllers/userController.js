@@ -436,6 +436,7 @@ const updateLocation = async (req, res) => {
 
     await AuditLog.create({
       eventType: 'location_ping',
+      action: 'LOCATION_PING',
       userId,
       payload: { coordinates }
     });
