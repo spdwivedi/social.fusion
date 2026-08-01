@@ -147,7 +147,7 @@ export default function CreatorDashboard({ currentUser, token, onLogout }) {
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-950 text-white font-sans flex flex-col relative overflow-hidden">
+    <div className="w-full flex-1 flex flex-col space-y-6">
       {/* Toast Alert */}
       <AnimatePresence>
         {toastMsg && (
@@ -162,8 +162,8 @@ export default function CreatorDashboard({ currentUser, token, onLogout }) {
         )}
       </AnimatePresence>
 
-      {/* Top Telemetry Header */}
-      <header className="h-16 px-6 glass-panel border-b border-purple-500/20 flex items-center justify-between sticky top-0 z-30 backdrop-blur-2xl">
+      {/* Top Telemetry Action Banner */}
+      <div className="p-4 rounded-2xl glass-card border border-purple-500/20 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-gradient-to-tr from-amber-500 via-fuchsia-600 to-cyan-500 shadow-lg shadow-purple-500/30">
             <ShieldCheck className="w-5 h-5 text-white" />
@@ -178,7 +178,7 @@ export default function CreatorDashboard({ currentUser, token, onLogout }) {
 
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-extrabold">
-            <Radio className="w-3.5 h-3.5 animate-pulse" /> Telemetry Live Synced
+            <Radio className="w-3.5 h-3.5 animate-pulse" /> Live Synced
           </div>
 
           <motion.button
@@ -186,23 +186,13 @@ export default function CreatorDashboard({ currentUser, token, onLogout }) {
             whileTap={{ scale: 0.92 }}
             transition={{ type: "spring", stiffness: 600, damping: 28 }}
             onClick={fetchAllTelemetryData}
-            className="p-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/20"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/20 text-xs font-extrabold"
             title="Refresh All Telemetry"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          </motion.button>
-
-          <motion.button
-            whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
-            whileTap={{ scale: 0.92 }}
-            transition={{ type: "spring", stiffness: 600, damping: 28 }}
-            onClick={onLogout}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-extrabold"
-          >
-            <LogOut className="w-3.5 h-3.5" /> Sign Out
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh Telemetry
           </motion.button>
         </div>
-      </header>
+      </div>
 
       {/* Main Workspace Area */}
       <div className="flex-1 flex overflow-hidden">

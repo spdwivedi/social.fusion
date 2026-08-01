@@ -14,13 +14,17 @@ import {
   ArrowRight,
   ShieldCheck,
   Crown,
-  Info
+  Info,
+  Sun,
+  Moon
 } from 'lucide-react';
 import axios from 'axios';
+import { useTheme } from '../context/ThemeContext';
 
 const API_URL = `${import.meta.env.VITE_API_URL || 'https://api-social-fusion.spdwivedi.me'}/api/auth`;
 
-export default function Auth({ onAuthSuccess }) {
+export default function Auth({ onAuthSuccess, onGuestMode }) {
+  const { theme, toggleTheme } = useTheme();
   const enableAdmin = import.meta.env.VITE_ENABLE_ADMIN_REGISTRATION === 'true' || import.meta.env.VITE_ENABLE_ADMIN_REGISTRATION === true;
   const enableCreator = import.meta.env.VITE_ENABLE_CREATOR_REGISTRATION === 'true' || import.meta.env.VITE_ENABLE_CREATOR_REGISTRATION === true;
 
@@ -273,7 +277,47 @@ export default function Auth({ onAuthSuccess }) {
   }
 
   return (
-    <div className="relative min-h-screen w-full bg-slate-950 flex flex-col items-center justify-center p-4 overflow-hidden text-white font-sans">
+    <div className="relative min-h-screen w-full flex flex-col items-center justify-center p-4 pt-20 overflow-hidden font-sans">
+      {/* Universal Fixed Top Header Bar */}
+      <header className="h-16 px-6 flex items-center justify-between fixed top-0 left-0 right-0 z-40 bg-white/40 dark:bg-slate-950/40 backdrop-blur-3xl border-b border-white/30 dark:border-white/10 shrink-0">
+        {/* Brand Badge */}
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-gradient-to-tr from-rose-500 via-purple-600 to-cyan-500 shadow-lg shadow-purple-500/20">
+            <Sparkles className="w-5 h-5 text-white" />
+          </div>
+          <span className="font-extrabold text-2xl tracking-tight text-gradient-flow">
+            social.fusion
+          </span>
+        </div>
+
+        {/* Top Right Utility Control Cluster */}
+        <div className="flex items-center gap-3">
+          {/* Position 1: Theme Toggle Button */}
+          <motion.button
+            whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+            whileTap={{ scale: 0.92 }}
+            onClick={toggleTheme}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-300 border border-purple-500/20 text-xs font-extrabold shadow-sm transition-all"
+            title="Toggle Theme"
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-purple-600" />}
+            <span>{theme === 'dark' ? '🌙 Dark' : '☀️ Light'}</span>
+          </motion.button>
+
+          {/* Position 3: Guest Mode Action */}
+          {onGuestMode && (
+            <motion.button
+              whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+              whileTap={{ scale: 0.92 }}
+              onClick={onGuestMode}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-purple-600/30 hover:bg-purple-600 text-purple-600 dark:text-purple-300 hover:text-white border border-purple-500/40 text-xs font-extrabold shadow-lg transition-all"
+            >
+              Explore as Guest Preview Mode →
+            </motion.button>
+          )}
+        </div>
+      </header>
+
       {/* Background Orbs */}
       <motion.div
         animate={{ scale: [1, 1.2, 1], opacity: [0.3, 0.6, 0.3] }}
@@ -293,7 +337,7 @@ export default function Auth({ onAuthSuccess }) {
             initial={{ opacity: 0, y: -20, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -20, scale: 0.9 }}
-            className={`fixed top-6 z-50 flex items-center gap-3 px-5 py-3 rounded-xl border shadow-2xl backdrop-blur-xl ${
+            className={`fixed top-20 z-50 flex items-center gap-3 px-5 py-3 rounded-xl border shadow-2xl backdrop-blur-xl ${
               toast.type === 'success'
                 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
                 : toast.type === 'info'
@@ -315,7 +359,7 @@ export default function Auth({ onAuthSuccess }) {
         <h1 className="text-4xl font-extrabold text-gradient-flow tracking-tight">
           Social Fusion Architecture
         </h1>
-        <p className="text-slate-400 text-xs mt-1 font-semibold">
+        <p className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-xs mt-1 font-semibold">
           Unified 6-Digit OTP Engine & Resilient Security Portals
         </p>
       </div>
@@ -324,7 +368,7 @@ export default function Auth({ onAuthSuccess }) {
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="w-full max-w-md mx-auto relative z-10 glass-panel p-8 rounded-3xl border border-purple-500/20 shadow-2xl"
+        className="w-full max-w-md mx-auto relative z-10 p-8 rounded-3xl transition-all duration-300 dark:bg-slate-900/80 dark:border-slate-800 dark:text-slate-100 dark:shadow-2xl dark:shadow-indigo-950/50 light:bg-white/85 light:border-slate-200 light:text-slate-900 light:shadow-xl light:shadow-slate-200/50 backdrop-blur-2xl border"
       >
           {/* VIEW 1: Pending Registration OTP Modal View */}
           {pendingRegistration ? (
@@ -344,7 +388,7 @@ export default function Auth({ onAuthSuccess }) {
               )}
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-300 ml-1">6-Digit OTP Passcode</label>
+                <label className="text-xs font-bold text-slate-700 light:text-slate-700 dark:text-slate-300 ml-1">6-Digit OTP Passcode</label>
                 <input
                   type="text"
                   name="otp"
@@ -352,7 +396,7 @@ export default function Auth({ onAuthSuccess }) {
                   onChange={handleChange}
                   placeholder="123456"
                   maxLength={6}
-                  className="w-full bg-slate-950/80 border border-purple-500/30 rounded-xl py-3 text-center text-lg font-mono font-bold tracking-widest text-white focus:border-cyan-500 focus:outline-none"
+                  className="w-full rounded-xl py-3 text-center text-lg font-mono font-bold tracking-widest bg-slate-50 light:bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-slate-100 border border-slate-300 light:border-slate-300 dark:border-slate-700/80 focus:border-indigo-500 focus:outline-none"
                 />
               </div>
 
@@ -393,7 +437,7 @@ export default function Auth({ onAuthSuccess }) {
               )}
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-300 ml-1">6-Digit 2FA OTP Code</label>
+                <label className="text-xs font-bold text-slate-700 light:text-slate-700 dark:text-slate-300 ml-1">6-Digit 2FA OTP Code</label>
                 <input
                   type="text"
                   name="otp"
@@ -401,7 +445,7 @@ export default function Auth({ onAuthSuccess }) {
                   onChange={handleChange}
                   placeholder="123456"
                   maxLength={6}
-                  className="w-full bg-slate-950/80 border border-purple-500/30 rounded-xl py-3 text-center text-lg font-mono font-bold tracking-widest text-white focus:border-cyan-500 focus:outline-none"
+                  className="w-full rounded-xl py-3 text-center text-lg font-mono font-bold tracking-widest bg-slate-50 light:bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-slate-100 border border-slate-300 light:border-slate-300 dark:border-slate-700/80 focus:border-indigo-500 focus:outline-none"
                 />
               </div>
 
@@ -428,44 +472,52 @@ export default function Auth({ onAuthSuccess }) {
             /* VIEW 3: Standard Login / Register / Forgot Password View */
             <>
               {/* Form Mode Switcher */}
-              <div className="flex bg-slate-950/60 p-1.5 rounded-2xl border border-white/5 mb-6 text-xs font-bold">
+              <div className="flex p-1.5 rounded-2xl border transition-all text-xs font-bold bg-slate-100/90 light:bg-slate-100/90 dark:bg-slate-950/80 border-slate-200 light:border-slate-200 dark:border-slate-800/80 mb-6">
                 <button
                   type="button"
                   onClick={() => setMode('login')}
-                  className={`flex-1 py-2 rounded-xl transition-all ${mode === 'login' ? 'bg-purple-600 text-white font-extrabold shadow-md' : 'text-slate-400'}`}
+                  className={`flex-1 py-2 rounded-xl transition-all ${
+                    mode === 'login'
+                      ? 'bg-purple-600 text-white font-extrabold shadow-md'
+                      : 'text-slate-600 light:text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  }`}
                 >
                   Sign In
                 </button>
                 <button
                   type="button"
                   onClick={() => setMode('register')}
-                  className={`flex-1 py-2 rounded-xl transition-all ${mode === 'register' ? 'bg-purple-600 text-white font-extrabold shadow-md' : 'text-slate-400'}`}
+                  className={`flex-1 py-2 rounded-xl transition-all ${
+                    mode === 'register'
+                      ? 'bg-purple-600 text-white font-extrabold shadow-md'
+                      : 'text-slate-600 light:text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  }`}
                 >
-                  Register ({selectedRole.toUpperCase()})
+                  Register
                 </button>
               </div>
 
               {mode === 'login' && (
                 <form onSubmit={handleLoginSubmit} className="space-y-4">
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300 ml-1">Email, Username, or Phone</label>
+                    <label className="text-xs font-bold text-slate-700 light:text-slate-700 dark:text-slate-300 ml-1">Email, Username, or Phone</label>
                     <input
                       type="text"
                       name="identifier"
                       value={formData.identifier}
                       onChange={handleChange}
                       placeholder="username, email or phone"
-                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
+                      className="w-full rounded-xl py-2.5 px-4 text-xs font-semibold bg-slate-50 light:bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-slate-100 border border-slate-300 light:border-slate-300 dark:border-slate-700/80 placeholder-slate-400 dark:placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 focus:outline-none transition-all"
                     />
                   </div>
 
                   <div className="space-y-1">
                     <div className="flex justify-between items-center ml-1">
-                      <label className="text-xs font-bold text-slate-300">Password</label>
+                      <label className="text-xs font-bold text-slate-700 light:text-slate-700 dark:text-slate-300">Password</label>
                       <button
                         type="button"
                         onClick={() => setMode('forgot_password')}
-                        className="text-[11px] text-cyan-400 hover:underline font-bold"
+                        className="text-[11px] text-indigo-600 light:text-indigo-600 dark:text-cyan-400 hover:underline font-bold"
                       >
                         Forgot Password?
                       </button>
@@ -476,7 +528,7 @@ export default function Auth({ onAuthSuccess }) {
                       value={formData.password}
                       onChange={handleChange}
                       placeholder="••••••••"
-                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
+                      className="w-full rounded-xl py-2.5 px-4 text-xs font-semibold bg-slate-50 light:bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-slate-100 border border-slate-300 light:border-slate-300 dark:border-slate-700/80 placeholder-slate-400 dark:placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 focus:outline-none transition-all"
                     />
                   </div>
 
@@ -486,7 +538,7 @@ export default function Auth({ onAuthSuccess }) {
                     transition={{ type: "spring", stiffness: 600, damping: 28 }}
                     type="submit"
                     disabled={loading}
-                    className="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25"
+                    className="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:opacity-90 text-white font-extrabold text-xs shadow-lg shadow-indigo-500/25"
                   >
                     {loading ? 'Processing...' : 'Sign In'}
                   </motion.button>
@@ -497,13 +549,15 @@ export default function Auth({ onAuthSuccess }) {
                 <form onSubmit={handleRegisterSubmit} className="space-y-4">
                   {(enableAdmin || enableCreator) && (
                     <div className="space-y-1">
-                      <label className="text-xs font-bold text-slate-300 ml-1">Account Role Registration</label>
-                      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-950/60 border border-white/10 text-xs font-bold">
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 ml-1">Account Role Registration</label>
+                      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-950/60 border border-slate-300 dark:border-white/10 text-xs font-bold">
                         <button
                           type="button"
                           onClick={() => setSelectedRole('user')}
                           className={`flex-1 py-1.5 rounded-lg transition-all ${
-                            selectedRole === 'user' ? 'bg-purple-600 text-white font-extrabold shadow' : 'text-slate-400 hover:text-white'
+                            selectedRole === 'user'
+                              ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-extrabold shadow-md'
+                              : 'text-slate-700 bg-slate-100 dark:text-slate-300 dark:bg-slate-800/60 font-bold hover:text-purple-500'
                           }`}
                         >
                           👤 User
@@ -513,7 +567,9 @@ export default function Auth({ onAuthSuccess }) {
                             type="button"
                             onClick={() => setSelectedRole('admin')}
                             className={`flex-1 py-1.5 rounded-lg transition-all ${
-                              selectedRole === 'admin' ? 'bg-rose-600 text-white font-extrabold shadow' : 'text-slate-400 hover:text-white'
+                              selectedRole === 'admin'
+                                ? 'bg-gradient-to-r from-rose-600 to-pink-600 text-white font-extrabold shadow-md'
+                                : 'text-slate-700 bg-slate-100 dark:text-slate-300 dark:bg-slate-800/60 font-bold hover:text-purple-500'
                             }`}
                           >
                             🛡️ Admin
@@ -524,7 +580,9 @@ export default function Auth({ onAuthSuccess }) {
                             type="button"
                             onClick={() => setSelectedRole('creator')}
                             className={`flex-1 py-1.5 rounded-lg transition-all ${
-                              selectedRole === 'creator' ? 'bg-amber-500 text-slate-950 font-extrabold shadow' : 'text-slate-400 hover:text-white'
+                              selectedRole === 'creator'
+                                ? 'bg-gradient-to-r from-amber-500 to-cyan-500 text-slate-950 font-black shadow-md'
+                                : 'text-slate-700 bg-slate-100 dark:text-slate-300 dark:bg-slate-800/60 font-bold hover:text-purple-500'
                             }`}
                           >
                             ⚡ Creator
@@ -535,19 +593,19 @@ export default function Auth({ onAuthSuccess }) {
                   )}
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300 ml-1">Full Name</label>
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 ml-1">Full Name</label>
                     <input
                       type="text"
                       name="name"
                       value={formData.name}
                       onChange={handleChange}
                       placeholder="Alex Vance"
-                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
+                      className="w-full rounded-xl py-2.5 px-4 text-xs font-semibold bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 placeholder-slate-400 dark:placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 focus:outline-none transition-all"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300 ml-1">Username *</label>
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 ml-1">Username *</label>
                     <input
                       type="text"
                       name="username"
@@ -555,36 +613,36 @@ export default function Auth({ onAuthSuccess }) {
                       onChange={handleChange}
                       placeholder="alexvance"
                       required
-                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
+                      className="w-full rounded-xl py-2.5 px-4 text-xs font-semibold bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 placeholder-slate-400 dark:placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 focus:outline-none transition-all"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300 ml-1">Email Address {formData.phoneNumber ? '(Optional)' : '*'}</label>
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 ml-1">Email Address {formData.phoneNumber ? '(Optional)' : '*'}</label>
                     <input
                       type="email"
                       name="email"
                       value={formData.email}
                       onChange={handleChange}
                       placeholder="alex@example.com"
-                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
+                      className="w-full rounded-xl py-2.5 px-4 text-xs font-semibold bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 placeholder-slate-400 dark:placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 focus:outline-none transition-all"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300 ml-1">Phone Number {formData.email ? '(Optional)' : '*'}</label>
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 ml-1">Phone Number {formData.email ? '(Optional)' : '*'}</label>
                     <input
                       type="text"
                       name="phoneNumber"
                       value={formData.phoneNumber}
                       onChange={handleChange}
                       placeholder="+1234567890"
-                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
+                      className="w-full rounded-xl py-2.5 px-4 text-xs font-semibold bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 placeholder-slate-400 dark:placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 focus:outline-none transition-all"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300 ml-1">Password *</label>
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 ml-1">Password *</label>
                     <input
                       type="password"
                       name="password"
@@ -592,7 +650,7 @@ export default function Auth({ onAuthSuccess }) {
                       onChange={handleChange}
                       placeholder="••••••••"
                       required
-                      className="w-full bg-slate-950/80 border border-white/10 rounded-xl py-2.5 px-4 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none font-semibold"
+                      className="w-full rounded-xl py-2.5 px-4 text-xs font-semibold bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 placeholder-slate-400 dark:placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 focus:outline-none transition-all"
                     />
                   </div>
 
@@ -604,7 +662,7 @@ export default function Auth({ onAuthSuccess }) {
                     disabled={loading}
                     className="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25"
                   >
-                    {loading ? 'Processing...' : `Register as ${selectedRole.toUpperCase()}`}
+                    {loading ? 'Processing...' : `Register as ${(selectedRole || 'user').toUpperCase()}`}
                   </motion.button>
                 </form>
               )}

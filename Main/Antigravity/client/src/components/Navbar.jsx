@@ -1,0 +1,254 @@
+import React from 'react';
+import { motion } from 'framer-motion';
+import { 
+  Layers, 
+  Search, 
+  Camera, 
+  Users, 
+  Sun, 
+  Moon, 
+  LogIn, 
+  Settings, 
+  LogOut,
+  UserPlus
+} from 'lucide-react';
+import NotificationCenter from './NotificationCenter';
+
+export default function Navbar({
+  user,
+  guestMode,
+  token,
+  socket,
+  theme,
+  toggleTheme,
+  currentView,
+  setCurrentView,
+  searchQuery,
+  setSearchQuery,
+  isSearching,
+  searchResults,
+  onSelectSearchUser,
+  onAddFriend,
+  onOpenGlobalCamera,
+  onOpenFriendsModal,
+  onOpenProfile,
+  onOpenSettings,
+  onLogout,
+  onExitGuestMode
+}) {
+  return (
+    <header className="h-16 px-6 flex items-center justify-between sticky top-0 z-40 shadow-lg bg-white/40 dark:bg-slate-950/40 backdrop-blur-3xl border-b border-white/30 dark:border-white/10 shrink-0">
+      {/* Brand & View Switcher */}
+      <div className="flex items-center gap-3">
+        <div className="p-2 rounded-xl bg-gradient-to-tr from-rose-500 via-purple-600 to-cyan-500 shadow-lg shadow-purple-500/20">
+          <Layers className="w-5 h-5 text-white" />
+        </div>
+        <span className="font-extrabold text-2xl tracking-tight text-gradient-flow">
+          social.fusion
+        </span>
+
+        {guestMode && (
+          <span className="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-xs font-extrabold animate-pulse">
+            Guest Preview Mode
+          </span>
+        )}
+
+        {/* Role View Switcher Pills */}
+        {!guestMode && user && (user.role === 'admin' || user.role === 'creator' || user.role === 'supreme_creator') && (
+          <div className="flex items-center gap-1 p-1 rounded-2xl glass-panel border border-white/10 text-xs font-extrabold ml-4">
+            <button
+              onClick={() => setCurrentView('user')}
+              className={`px-3 py-1 rounded-xl transition-all ${
+                currentView === 'user'
+                  ? 'bg-gradient-to-r from-rose-500 to-purple-600 text-white shadow-md font-black'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-extrabold'
+              }`}
+            >
+              🌐 User View
+            </button>
+            <button
+              onClick={() => setCurrentView('admin')}
+              className={`px-3 py-1 rounded-xl transition-all ${
+                currentView === 'admin'
+                  ? 'bg-gradient-to-r from-rose-500 to-purple-600 text-white shadow-md font-black'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-extrabold'
+              }`}
+            >
+              🛡️ Admin Console
+            </button>
+            {(user.role === 'creator' || user.role === 'supreme_creator') && (
+              <button
+                onClick={() => setCurrentView('creator')}
+                className={`px-3 py-1 rounded-xl transition-all ${
+                  currentView === 'creator'
+                    ? 'bg-gradient-to-r from-amber-500 to-cyan-500 text-slate-950 font-black shadow-md'
+                    : 'text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 font-extrabold'
+                }`}
+              >
+                ⚡ Creator Hub
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Global Search Bar */}
+      {!guestMode && user && currentView === 'user' && (
+        <div className="relative hidden md:block w-72">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search users by name, email..."
+            className="w-full border rounded-2xl py-2 pl-10 pr-4 text-xs font-semibold transition-all focus:outline-none focus:border-purple-500 shadow-inner"
+          />
+
+          {searchQuery.trim().length > 0 && (
+            <div className="absolute top-12 left-0 right-0 glass-panel rounded-2xl p-2 shadow-2xl z-50 max-h-72 overflow-y-auto space-y-1">
+              {isSearching ? (
+                <p className="text-xs text-slate-400 p-2 text-center font-bold">Searching...</p>
+              ) : searchResults.length > 0 ? (
+                searchResults.map((u) => (
+                  <div
+                    key={u._id}
+                    className="flex items-center justify-between p-2 rounded-xl hover:bg-purple-500/20 text-xs"
+                  >
+                    <div
+                      onClick={() => { onSelectSearchUser(u._id); setSearchQuery(''); }}
+                      className="flex items-center gap-2 cursor-pointer group"
+                    >
+                      <img
+                        src={u.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'}
+                        alt={u.username}
+                        className="w-8 h-8 rounded-full object-cover group-hover:border-purple-500 border border-transparent transition-all"
+                      />
+                      <div>
+                        <p className="font-extrabold leading-tight group-hover:text-purple-500 transition-all">{u.username}</p>
+                        <p className="text-[10px] text-slate-400 font-semibold">{u.name || u.fullName || u.email}</p>
+                      </div>
+                    </div>
+                    <motion.button
+                      whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+                      whileTap={{ scale: 0.92 }}
+                      transition={{ type: "spring", stiffness: 600, damping: 28 }}
+                      onClick={() => onAddFriend(u._id)}
+                      className="p-1.5 rounded-lg bg-purple-600/20 hover:bg-purple-600 text-purple-400 hover:text-white transition-all"
+                      title="Add Friend"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                    </motion.button>
+                  </div>
+                ))
+              ) : (
+                <p className="text-xs text-slate-400 p-2 text-center font-bold">No matching users found</p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Action Controls */}
+      <div className="flex items-center gap-3">
+        {!guestMode && user && currentView === 'user' && (
+          <motion.button
+            whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+            whileTap={{ scale: 0.92 }}
+            transition={{ type: "spring", stiffness: 600, damping: 28 }}
+            onClick={onOpenGlobalCamera}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-500 via-purple-600 to-cyan-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25"
+          >
+            <Camera className="w-4 h-4" /> Camera
+          </motion.button>
+        )}
+
+        {!guestMode && user && (
+          <NotificationCenter
+            token={token}
+            socket={socket}
+            onOpenFriendsModal={onOpenFriendsModal}
+          />
+        )}
+
+        {!guestMode && user && (
+          <motion.button
+            whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+            whileTap={{ scale: 0.92 }}
+            transition={{ type: "spring", stiffness: 600, damping: 28 }}
+            onClick={onOpenFriendsModal}
+            title="Friends & Request Center"
+            className="p-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 transition-all border border-purple-500/20 relative"
+          >
+            <Users className="w-4 h-4" />
+          </motion.button>
+        )}
+
+        <motion.button
+          whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+          whileTap={{ scale: 0.92 }}
+          transition={{ type: "spring", stiffness: 600, damping: 28 }}
+          onClick={toggleTheme}
+          className="p-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 transition-all border border-purple-500/20"
+          title="Toggle Theme"
+        >
+          {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-purple-600" />}
+        </motion.button>
+
+        {guestMode ? (
+          <motion.button
+            whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+            whileTap={{ scale: 0.92 }}
+            transition={{ type: "spring", stiffness: 600, damping: 28 }}
+            onClick={onExitGuestMode}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 text-white font-extrabold text-xs shadow-lg"
+          >
+            <LogIn className="w-3.5 h-3.5" /> Sign In / Register
+          </motion.button>
+        ) : (
+          <div className="flex items-center gap-3 pl-2 border-l border-white/20">
+            <motion.button
+              whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+              whileTap={{ scale: 0.92 }}
+              transition={{ type: "spring", stiffness: 600, damping: 28 }}
+              onClick={onOpenProfile}
+              className="flex items-center gap-2 p-1.5 rounded-xl border border-purple-500/20 transition-all text-left glass-card"
+            >
+              <div className="w-7 h-7 rounded-full bg-purple-500 overflow-hidden">
+                <img
+                  src={user.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'}
+                  alt={user.username}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <span className="text-xs font-extrabold hidden sm:block">{user.name || user.username}</span>
+            </motion.button>
+
+            {/* Persistent ⚙️ Settings Gear Button */}
+            <motion.button
+              whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+              whileTap={{ scale: 0.92 }}
+              transition={{ type: "spring", stiffness: 600, damping: 28 }}
+              onClick={onOpenSettings}
+              className="p-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 transition-all border border-purple-500/20"
+              title="System Settings"
+            >
+              <Settings className="w-4 h-4 text-purple-300 dark:text-purple-300" />
+            </motion.button>
+
+            {/* Persistent 🚪 Sign Out Button */}
+            <motion.button
+              whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
+              whileTap={{ scale: 0.92 }}
+              transition={{ type: "spring", stiffness: 600, damping: 28 }}
+              onClick={onLogout}
+              className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 transition-all border border-rose-500/20"
+              title="Sign Out"
+            >
+              <LogOut className="w-4 h-4" />
+            </motion.button>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}

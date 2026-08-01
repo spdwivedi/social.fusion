@@ -87,9 +87,9 @@ export default function AdminDashboard({ currentUser, token, onLogout }) {
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-950 text-white font-sans flex flex-col relative overflow-hidden">
-      {/* Admin Top Bar */}
-      <header className="h-16 px-6 glass-panel border-b border-rose-500/20 flex items-center justify-between sticky top-0 z-30 backdrop-blur-2xl">
+    <div className="w-full flex-1 flex flex-col space-y-6">
+      {/* Admin Action Sub-Header */}
+      <div className="p-4 rounded-2xl glass-card border border-rose-500/20 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-rose-600 shadow-lg shadow-rose-500/30">
             <ShieldCheck className="w-5 h-5 text-white" />
@@ -108,25 +108,15 @@ export default function AdminDashboard({ currentUser, token, onLogout }) {
             whileTap={{ scale: 0.92 }}
             transition={{ type: "spring", stiffness: 600, damping: 28 }}
             onClick={fetchAdminData}
-            className="p-2 rounded-xl bg-purple-500/10 text-purple-300 border border-purple-500/20"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-300 border border-purple-500/20 text-xs font-extrabold"
           >
-            <RefreshCw className="w-4 h-4" />
-          </motion.button>
-
-          <motion.button
-            whileHover={{ scale: 1.04, filter: "brightness(1.15)" }}
-            whileTap={{ scale: 0.92 }}
-            transition={{ type: "spring", stiffness: 600, damping: 28 }}
-            onClick={onLogout}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/30 text-xs font-extrabold"
-          >
-            <LogOut className="w-3.5 h-3.5" /> Sign Out
+            <RefreshCw className="w-4 h-4" /> Refresh Data
           </motion.button>
         </div>
-      </header>
+      </div>
 
       {/* Main Workspace */}
-      <div className="p-6 space-y-6 flex-1 overflow-y-auto">
+      <div className="space-y-6 flex-1 overflow-y-auto">
         {/* System Health Section */}
         {systemHealth && (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

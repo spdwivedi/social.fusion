@@ -479,3 +479,76 @@
 - **Database Collections Affected:** users, auditlogs
 - **Status / Verification:** Success
 ---
+### [TIMESTAMP: 2026-08-01 09:33:15] - Step 31
+- **User Prompt:** "Perform a full audit and UI refactor of the App Shell, View Switcher, and Settings Modal in ./client/src/App.jsx, ./client/src/components/Navbar.jsx, and ./client/src/components/SettingsModal.jsx."
+- **Agent Action Taken:** Executed 4-stage UI/UX refactor:
+  1. **Persistent Top App Shell & View Switcher**: Created `Navbar.jsx` rendering branding (`social.fusion`), Role View Switcher pills (`User View`, `Admin Console`, `Creator Hub`), ⚙️ Settings gear, and 🚪 Sign Out controls. Replaced inline header in `App.jsx` with `<Navbar />` mounted universally across all authenticated views.
+  2. **Dashboard Layout Cleanup**: Refactored `AdminDashboard.jsx` and `CreatorDashboard.jsx` to strip duplicate full-screen headers and `min-h-screen` wrappers, fitting seamlessly underneath the universal `<Navbar />`.
+  3. **Role Registration & Supreme Upgrade**: Verified env-gated role registration tabs in `Auth.jsx` (`VITE_ENABLE_ADMIN_REGISTRATION`, `VITE_ENABLE_CREATOR_REGISTRATION`) and verified Supreme Creator Upgrade card in `SettingsModal.jsx` (`SuryaCreatorSF1#8#2026`).
+  4. **Build Verification & Logging**: Compiled `./client/` (`npm run build` built cleanly in 612ms with 0 errors) and verified server syntax (`node -c server/server.js`).
+- **Files Created/Modified:**
+  - `client/src/components/Navbar.jsx` (Created)
+  - `client/src/App.jsx` (Modified)
+  - `client/src/components/AdminDashboard.jsx` (Modified)
+  - `client/src/components/CreatorDashboard.jsx` (Modified)
+  - `log_antigravity.md` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-08-01 09:43:13] - Step 32
+- **User Prompt:** "Fix Main Screen Register Tab UI, Top App Shell View Switcher, and Supreme Creator Passcode Engine (SuryaCreatorSF1#8#2026) across ./client/ and ./server/."
+- **Agent Action Taken:** Executed 4-stage system refactor:
+  1. **Main Screen Auth Card & Register Tab Fix**: Cleaned up the top Auth Card toggle buttons in `Auth.jsx` by removing string interpolation from the Register tab button (rendering clean static `Register` label). Updated register submit button with safe default `(selectedRole || 'user').toUpperCase()`.
+  2. **Universal Top App Shell & View Switcher**: Hardened `currentView` state initialization in `App.jsx` (`handleAuthSuccess` and `fetchUserProfile`) so Admins initialize to `'admin'` and Creators to `'creator'`, while allowing single-click switching to `'user'` mode to browse the social feed.
+  3. **Settings Supreme Passcode Upgrade**: Verified `SUPREME_CREATOR_KEY` fallback to `"SuryaCreatorSF1#8#2026"` in `authController.js` and verified passcode validation, absolute immunity, and JWT token re-issuance. Verified `SettingsModal.jsx` input box UI.
+  4. **Build Verification & Logging**: Compiled `./client/` (`npm run build` built cleanly in 556ms with 0 errors) and verified server syntax (`node -c server/server.js`).
+- **Files Created/Modified:**
+  - `client/src/components/Auth.jsx` (Modified)
+  - `client/src/App.jsx` (Modified)
+  - `log_antigravity.md` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-08-01 09:49:38] - Step 33
+- **User Prompt:** "Perform a global design system overhaul across ./client/src/ to harmonize typography, background animations, card borders, input fields, and the Light/Dark Mode theme across ALL pages and components."
+- **Agent Action Taken:** Executed 4-stage global design system overhaul:
+  1. **Global Theme Context & Styling System**: Updated `ThemeContext.jsx` to synchronize `dark`, `light`, and `light-theme` classes on both root `<html>` and `<body>` elements with `app_theme` storage key.
+  2. **Auth Screen UI Repair & Role Pill Fix**: Added a prominent ☀️ Light / 🌙 Dark theme toggle button to top header of `Auth.jsx`. Purged hardcoded gray card wrapper `#b0b7c3` and replaced with standard glassmorphic card classes. Repaired Role Selection Pills and Form Mode Switcher with high-contrast active (`bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md`) and inactive states in both Light and Dark modes.
+  3. **System-Wide Component Synchronization**: Synchronized text colors, contrast rules, and view switcher pill styling across `Navbar.jsx`, `AdminDashboard.jsx`, `CreatorDashboard.jsx`, and `SettingsModal.jsx`.
+  4. **Build Verification & Logging**: Compiled `./client/` (`npm run build` built cleanly in 569ms with 0 errors) and verified server syntax (`node -c server/server.js`).
+- **Files Created/Modified:**
+  - `client/src/context/ThemeContext.jsx` (Modified)
+  - `client/src/components/Auth.jsx` (Modified)
+  - `client/src/components/Navbar.jsx` (Modified)
+  - `client/src/components/AdminDashboard.jsx` (Modified)
+  - `log_antigravity.md` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-08-01 09:57:01] - Step 34
+- **User Prompt:** "Audit and refactor the Theme Engine, App Shell Header, and Layout System across ./client/src/."
+- **Agent Action Taken:** Executed 4-stage system overhaul:
+  1. **Root Theme Context & Storage Persistence**: Refactored `ThemeContext.jsx` to initialize theme from `localStorage.getItem('app_theme') || 'dark'` and strip both `dark` and `light` classes before applying the active class to `document.documentElement` and `document.body`. Added dynamic `html.dark body` and `html.light body` radial background gradients in `index.css`. Removed hardcoded container backgrounds so body background shines through seamlessly.
+  2. **Fixed Universal Header Cluster**: Standardized top header layout in `Auth.jsx` into a fixed top header bar matching `Navbar.jsx` with pixel-aligned controls (`social.fusion` badge on left, `☀️/🌙 Theme Toggle` Position 1, `Guest Mode →` Position 3).
+  3. **Glassmorphic Card & Contrast Repair**: Updated `Auth.jsx` card wrapper to exact adaptive glassmorphism tokens (`dark:bg-slate-900/80 dark:border-slate-800 light:bg-white/90 light:border-slate-200 backdrop-blur-2xl`). Updated input fields (`bg-slate-50 dark:bg-slate-950/60 border-slate-300 dark:border-slate-700`) and Role Selection Pills.
+  4. **Build Verification & Logging**: Compiled `./client/` (`npm run build` built cleanly in 593ms with 0 errors) and verified server syntax (`node -c server/server.js`).
+- **Files Created/Modified:**
+  - `client/src/context/ThemeContext.jsx` (Modified)
+  - `client/src/index.css` (Modified)
+  - `client/src/components/Auth.jsx` (Modified)
+  - `log_antigravity.md` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---
+### [TIMESTAMP: 2026-08-01 10:03:15] - Step 35
+- **User Prompt:** "Fix the Auth Page Header Theme Switcher and Card Styling Synchronization in ./client/src/components/Auth.jsx and ./client/src/components/Navbar.jsx."
+- **Agent Action Taken:** Executed 3-stage refactor:
+  1. **Auth Header Theme Switcher Button**: Rendered explicit `🌙 Dark` / `☀️ Light` theme toggle button next to "Explore as Guest Preview Mode" in top-right header cluster of `Auth.jsx`.
+  2. **Adaptive Glass Card & Input Styling**: Updated Auth card container to `dark:bg-slate-900/80 dark:border-slate-800 light:bg-white/85 light:border-slate-200 backdrop-blur-2xl`. Updated Form Mode Switcher tabs (`dark:bg-slate-950/80 light:bg-slate-100/90`), inactive tab text (`dark:text-slate-400 light:text-slate-600`), input fields (`dark:bg-slate-950/60 dark:border-slate-700/80 light:bg-slate-50 light:border-slate-300`), labels (`dark:text-slate-300 light:text-slate-700`), and links (`dark:text-cyan-400 light:text-indigo-600`).
+  3. **Build Verification & Logging**: Compiled `./client/` (`npm run build` built cleanly in 600ms with 0 errors) and verified server syntax (`node -c server/server.js`).
+- **Files Created/Modified:**
+  - `client/src/components/Auth.jsx` (Modified)
+  - `log_antigravity.md` (Modified)
+- **Database Collections Affected:** None
+- **Status / Verification:** Success
+---

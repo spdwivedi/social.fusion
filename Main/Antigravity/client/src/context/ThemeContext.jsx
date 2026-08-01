@@ -3,17 +3,23 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(localStorage.getItem('sf_theme') || 'dark');
+  const [theme, setTheme] = useState(() => {
+    return localStorage.getItem('app_theme') || 'dark';
+  });
 
   useEffect(() => {
-    localStorage.setItem('sf_theme', theme);
+    localStorage.setItem('app_theme', theme);
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-      root.classList.remove('light-theme');
-    } else {
-      root.classList.remove('dark');
+    const body = document.body;
+
+    root.classList.remove('dark', 'light', 'light-theme');
+    body.classList.remove('dark', 'light', 'light-theme');
+
+    root.classList.add(theme);
+    body.classList.add(theme);
+    if (theme === 'light') {
       root.classList.add('light-theme');
+      body.classList.add('light-theme');
     }
   }, [theme]);
 
