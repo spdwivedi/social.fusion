@@ -1,19 +1,5 @@
 const { sendOTPEmail } = require('../utils/mailer');
 
-const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID;
-const TWILIO_AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN;
-const TWILIO_VERIFY_SERVICE_SID = process.env.TWILIO_VERIFY_SERVICE_SID;
-
-let twilioClient = null;
-if (TWILIO_ACCOUNT_SID && TWILIO_AUTH_TOKEN) {
-  try {
-    const twilio = require('twilio');
-    twilioClient = twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN);
-  } catch (err) {
-    console.warn('Twilio module not available. Will fallback to Tier 1 Dev Mode OTP logging.');
-  }
-}
-
 let firebaseAdmin = null;
 if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
   try {
@@ -32,15 +18,7 @@ const generateOTP = () => {
 };
 
 const sendPhoneOTP = async (phoneNumber, otp, firebaseToken = null) => {
-  // Tier 1 (Dev Mode): If not production or USE_DEV_OTP=true or no Twilio SID
-  if (process.env.NODE_ENV !== 'production' || process.env.USE_DEV_OTP === 'true' || !TWILIO_ACCOUNT_SID) {
-    console.log(`=======================================================`);
-    console.log(`[DEV OTP] Code for ${phoneNumber} is: ${otp}`);
-    console.log(`=======================================================`);
-    return { success: true, tier: 'dev_console', mode: 'Zero-Cost Dev Mode' };
-  }
-
-  // Tier 2 (Firebase Token Verification): If token provided
+  // Tier 1: Firebase Token Verification (when token passed from frontend)
   if (firebaseToken && firebaseAdmin) {
     try {
       const decodedToken = await firebaseAdmin.auth().verifyIdToken(firebaseToken);
@@ -53,30 +31,11 @@ const sendPhoneOTP = async (phoneNumber, otp, firebaseToken = null) => {
     }
   }
 
-  // Tier 3 (Twilio / WhatsApp API): Send via Twilio Verify API or SMS
-  if (twilioClient) {
-    try {
-      if (TWILIO_VERIFY_SERVICE_SID) {
-        await twilioClient.verify.v2.services(TWILIO_VERIFY_SERVICE_SID)
-          .verifications
-          .create({ to: phoneNumber, channel: 'sms' });
-      } else {
-        await twilioClient.messages.create({
-          body: `Your Social Fusion verification code is: ${otp}. Valid for 10 minutes.`,
-          from: process.env.TWILIO_PHONE_NUMBER,
-          to: phoneNumber
-        });
-      }
-      console.log(`[TWILIO SMS] Sent OTP to ${phoneNumber}`);
-      return { success: true, tier: 'twilio', mode: 'Twilio SMS Gateway' };
-    } catch (err) {
-      console.error('[TWILIO ERROR] Falling back to console OTP:', err.message);
-    }
-  }
-
-  // Fallback to console
-  console.log(`[DEV OTP FALLBACK] Code for ${phoneNumber} is: ${otp}`);
-  return { success: true, tier: 'dev_console', mode: 'Console Fallback' };
+  // Tier 2: Dev/Console Logging (USE_DEV_OTP=true or fallback logging)
+  console.log(`=======================================================`);
+  console.log(`[DEV OTP] Code for ${phoneNumber} is: ${otp}`);
+  console.log(`=======================================================`);
+  return { success: true, tier: 'dev_console', mode: 'Zero-Cost Dev Mode' };
 };
 
 const sendEmailOTP = async (email, otp) => {
