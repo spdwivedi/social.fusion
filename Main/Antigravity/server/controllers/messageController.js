@@ -55,7 +55,17 @@ const getMessageThread = async (req, res) => {
       ]
     }).sort({ timestamp: 1 });
 
-    return res.status(200).json(messages || []);
+    const formattedMessages = (messages || []).map(msg => ({
+      _id: msg._id,
+      senderId: msg.senderId?.toString() || msg.sender?._id?.toString(),
+      recipientId: msg.recipientId?.toString() || msg.recipient?._id?.toString(),
+      content: msg.content,
+      mediaUrl: msg.mediaUrl,
+      isSnap: msg.isSnap,
+      timestamp: msg.timestamp || msg.createdAt,
+      status: msg.status
+    }));
+    return res.status(200).json(formattedMessages);
   } catch (error) {
     console.error('Get Messages Error:', error);
     return res.status(200).json([]);

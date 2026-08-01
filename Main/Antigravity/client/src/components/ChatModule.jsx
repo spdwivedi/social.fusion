@@ -167,13 +167,21 @@ export default function ChatModule({ currentUser, socket, token, onSelectUser, o
       });
       if (Array.isArray(res.data)) {
         setMessages(
-          res.data.map((m) => ({
-            id: m._id || Date.now(),
-            senderId: m.senderId,
-            text: m.content || '',
-            time: m.timestamp ? new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
-            status: m.status || 'sent'
-          }))
+          res.data.map((m) => {
+            const rawSender = m.senderId || m.sender;
+            const extractedSenderId = typeof rawSender === 'object' ? rawSender?._id : rawSender;
+            
+            return {
+              id: m._id || Date.now(),
+              senderId: String(extractedSenderId || ''),
+              text: m.content || m.text || '',
+              mediaUrl: m.mediaUrl || null,
+              isSnap: Boolean(m.isSnap),
+              viewed: Boolean(m.viewed),
+              time: m.timestamp ? new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              status: m.status || 'sent'
+            };
+          })
         );
       } else {
         setMessages([]);
@@ -219,9 +227,10 @@ export default function ChatModule({ currentUser, socket, token, onSelectUser, o
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
+      const currentUserIdStr = String(currentUser._id || currentUser.id || '');
       const newMsg = {
         id: res.data._id || Date.now(),
-        senderId: currentUser._id,
+        senderId: currentUserIdStr,
         text: textToSend,
         mediaUrl,
         isSnap,
@@ -449,7 +458,9 @@ export default function ChatModule({ currentUser, socket, token, onSelectUser, o
               </div>
             ) : (
               messages.map((msg) => {
-                const isMe = msg.senderId === currentUser._id;
+                const currentUserIdStr = String(currentUser._id || currentUser.id || '');
+                const msgSenderIdStr = String(msg.senderId || '');
+                const isMe = msgSenderIdStr === currentUserIdStr;
                 if (msg.isSnap) {
                   return (
                     <motion.div
